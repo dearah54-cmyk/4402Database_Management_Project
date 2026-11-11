@@ -10,7 +10,7 @@
     "dev": "tsx watch src/server.ts",
     "setup": "tsx src/setup.ts",
     "reset": "tsx src/setup.ts --reset",
-    "test": "tsx --test --test-concurrency=1 test/*.test.ts",
+    "test": "tsx --test --test-concurrency=1 \"test/**/*.test.ts\"",
     "check": "tsc"
   },
   "dependencies": {
@@ -26,6 +26,7 @@
     "typescript": "^7.0.2"
   },
   "allowScripts": {
-    "esbuild": false
+    "esbuild": false,
+    "fsevents": false
   }
 }

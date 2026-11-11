@@ -1,5 +1,6 @@
 # Runs on every pull request and on main: the type check, then every test,
-# once on PGlite and once on a real PostgreSQL 18 server.
+# on PGlite (on Linux and on Windows, like the graders' laptops) and on a real
+# PostgreSQL 18 server.
 name: CI
 
 on:
@@ -9,8 +10,13 @@ on:
 
 jobs:
   pglite:
-    name: Tests on PGlite
-    runs-on: ubuntu-latest
+    name: Tests on PGlite (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    # A test that hangs fails after 10 minutes instead of using up 6 hours of CI time.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,16 +25,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm run setup
       - run: npm test
 
   postgres:
     name: Tests on PostgreSQL 18
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
+          # Sort text the way PGlite does (by character code), so ORDER BY gives the same rows on both.
+          POSTGRES_INITDB_ARGS: --lc-collate=C --lc-ctype=C.UTF-8
         ports:
           - 5432:5432
         options: >-
@@ -37,9 +47,16 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # A migration already on main has run on everyone's database, so it must
+      # never change. Make the change in a new migration instead.
+      - name: Migrations already on main are unchanged
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code --diff-filter=MDR HEAD^1 HEAD -- db/migrations
       - uses: actions/setup-node@v7
         with:
           node-version: 24
