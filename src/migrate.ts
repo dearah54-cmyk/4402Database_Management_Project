@@ -26,12 +26,15 @@ export async function migrate(db: Db, dir = MIGRATIONS): Promise<string[]> {
   const alreadyRan = new Map(rows.map((row) => [row.name, row.sha256]));
 
   const files = (await readdir(dir)).filter((file) => file.endsWith('.sql')).sort();
-  const numbers = new Set<string>();
+  const fileByNumber = new Map<string, string>();
   for (const file of files) {
     const number = FILE_NAME.exec(file)?.[1];
     if (!number) throw new Error(`${file}: name migrations like 002_businesses.sql`);
-    if (numbers.has(number)) throw new Error(`two migrations are numbered ${number}: renumber yours to the next free number`);
-    numbers.add(number);
+    const other = fileByNumber.get(number);
+    if (other) {
+      throw new Error(`${other} and ${file} are both numbered ${number}. Give yours the next free number, then run npm run reset.`);
+    }
+    fileByNumber.set(number, file);
   }
 
   const applied: string[] = [];
@@ -42,14 +45,18 @@ export async function migrate(db: Db, dir = MIGRATIONS): Promise<string[]> {
     if (ranBefore === sha256) continue;
     if (ranBefore) {
       throw new Error(
-        `${file} changed after it ran. If it is your own unmerged migration, run npm run reset. ` +
+        `${file} changed after it ran. If it isn't merged yet (yours, or one from a pull request you tried), run npm run reset. ` +
           'If it is merged, undo the edit and make the change in a new migration.',
       );
     }
-    await db.transaction(async (tx) => {
-      await tx.exec(sql);
-      await tx.query('insert into schema_migrations (name, sha256) values ($1, $2)', [file, sha256]);
-    });
+    try {
+      await db.transaction(async (tx) => {
+        await tx.exec(sql);
+        await tx.query('insert into schema_migrations (name, sha256) values ($1, $2)', [file, sha256]);
+      });
+    } catch (err) {
+      throw new Error(`${file} failed, so none of it was applied: ${(err as Error).message}`, { cause: err });
+    }
     applied.push(file);
   }
   return applied;

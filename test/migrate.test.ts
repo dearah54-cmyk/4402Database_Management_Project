@@ -25,7 +25,7 @@ test('a failing migration leaves nothing behind', async () => {
     '001_works.sql': 'create table a (x int);',
     '002_fails.sql': 'create table b (x int); select * from no_such_table;',
   });
-  await assert.rejects(migrate(db, dir), /no_such_table/);
+  await assert.rejects(migrate(db, dir), /002_fails\.sql failed.*no_such_table/);
   const tables = await db.query<{ table_name: string }>(
     "select table_name from information_schema.tables where table_schema = 'public' order by table_name",
   );
@@ -41,7 +41,7 @@ test('badly named or same-numbered migrations are refused', async () => {
   await assert.rejects(migrate(db, await folderWith({ '1_short.sql': 'select 1;' })), /name migrations like/);
   await assert.rejects(
     migrate(db, await folderWith({ '001_one.sql': 'select 1;', '001_two.sql': 'select 2;' })),
-    /numbered 001/,
+    /001_one\.sql and 001_two\.sql are both numbered 001/,
   );
   await db.close();
 });

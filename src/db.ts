@@ -6,17 +6,28 @@
 // Node and keeping its files in data/pglite. There is nothing else to install,
 // and the same SQL works on both.
 
-import { mkdir } from 'node:fs/promises';
-import { PGlite, type Transaction } from '@electric-sql/pglite';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { PGlite, types, type Transaction } from '@electric-sql/pglite';
 import { cube } from '@electric-sql/pglite/contrib/cube';
 import { earthdistance } from '@electric-sql/pglite/contrib/earthdistance';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import pg from 'pg';
 
-// PGlite returns count(*) and other bigint values as JavaScript numbers, but pg
-// returns strings. Make pg match, so code and tests behave the same on both.
+// Both drivers must turn each column into the same JavaScript value, so code
+// and tests behave the same on both. test/db.test.ts checks this.
+//
+// A date column, such as an opening date, comes back as its text: '2026-12-01'.
+// As a JavaScript Date it would mean midnight in some time zone, and Baton
+// Rouge would see the day before.
+const dateAsText = (text: string) => text;
+pg.types.setTypeParser(pg.types.builtins.DATE, dateAsText);
+// bigint values such as count(*) are numbers, as on PGlite, not strings.
 // Numbers stay exact up to 2^53, far beyond any count or id we will have.
 pg.types.setTypeParser(pg.types.builtins.INT8, Number);
+// An interval, such as now() - opened_on, is its text, as on PGlite: '3 days'.
+pg.types.setTypeParser(pg.types.builtins.INTERVAL, (text) => text);
+// A JavaScript Date passed as a parameter is sent in UTC, as PGlite sends it.
+pg.defaults.parseInputDatesAsUTC = true;
 
 export interface Queryable {
   /** Runs one SQL statement. Pass values as $1, $2 … in params, never by gluing strings together. */
@@ -26,7 +37,11 @@ export interface Queryable {
 }
 
 export interface Db extends Queryable {
-  /** Runs fn between BEGIN and COMMIT. If fn throws, every change it made is rolled back. */
+  /**
+   * Runs fn between BEGIN and COMMIT. If fn throws, every change it made is rolled back.
+   * Inside fn, use tx for every query, never db: on PGlite db.query would wait
+   * forever, and on PostgreSQL it would run outside the transaction.
+   */
   transaction<T>(fn: (tx: Queryable) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
@@ -38,15 +53,27 @@ export async function openDb(location = process.env.DATABASE_URL ?? 'data/pglite
 
 /** The constraint a failed insert or update broke, such as "source_name_key", if that is why it failed. */
 export function brokenConstraint(err: unknown): string | undefined {
-  const { code, constraint } = (err ?? {}) as { code?: string; constraint?: string };
+  const { code, constraint, table, column } = (err ?? {}) as Record<string, string | undefined>;
   // PostgreSQL error codes starting with 23 mean "integrity constraint violation".
-  return code?.startsWith('23') ? constraint : undefined;
+  if (!code?.startsWith('23')) return undefined;
+  // A not-null refusal names its table and column but not its constraint, so
+  // build the name PostgreSQL 18 gives it, such as "lead_stage_not_null".
+  return constraint ?? (column && `${table}_${column}_not_null`);
 }
 
 async function openPglite(dataDir: string): Promise<Db> {
-  // PGlite makes its own folder but not the folders above it, such as data/ on a fresh clone.
-  if (!dataDir.includes('://')) await mkdir(dataDir, { recursive: true });
-  const lite = await PGlite.create({ dataDir, extensions: { cube, earthdistance, pg_trgm } });
+  const onDisk = !dataDir.includes('://');
+  const lockFile = `${dataDir}.lock`;
+  if (onDisk) {
+    // PGlite makes its own folder but not the folders above it, such as data/ on a fresh clone.
+    await mkdir(dataDir, { recursive: true });
+    await lock(lockFile);
+  }
+  const lite = await PGlite.create({
+    dataDir,
+    extensions: { cube, earthdistance, pg_trgm },
+    parsers: { [types.DATE]: dateAsText },
+  });
   const wrap = (q: PGlite | Transaction): Queryable => ({
     query: async <Row>(sql: string, params?: unknown[]) => (await q.query<Row>(sql, params)).rows,
     exec: async (sql: string) => {
@@ -56,12 +83,46 @@ async function openPglite(dataDir: string): Promise<Db> {
   return {
     ...wrap(lite),
     transaction: (fn) => lite.transaction((tx) => fn(wrap(tx))),
-    close: () => lite.close(),
+    async close() {
+      await lite.close();
+      if (onDisk) await rm(lockFile, { force: true });
+    },
   };
+}
+
+// PGlite has no lock of its own. If two programs open the same files, such as
+// npm run dev and an import script, whichever closes last silently erases what
+// the other wrote. So the program that opens the files writes its process id
+// into data/pglite.lock, and every other program refuses to open them.
+async function lock(lockFile: string) {
+  try {
+    await writeFile(lockFile, String(process.pid), { flag: 'wx' });
+  } catch {
+    const pid = Number(await readFile(lockFile, 'utf8'));
+    if (pid > 0 && isRunning(pid)) {
+      throw new Error(`The database is open in another program (process ${pid}), probably npm run dev. Stop it, then try again.`);
+    }
+    // The program that wrote it crashed without closing the database. (Two
+    // programs taking over the same stale lock at the same instant could both
+    // win, which is rare enough on one laptop.)
+    await writeFile(lockFile, String(process.pid));
+  }
+}
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0); // signal 0 only checks that the process exists
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'EPERM'; // it exists, but belongs to another user
+  }
 }
 
 async function openPostgres(connectionString: string): Promise<Db> {
   const pool = new pg.Pool({ connectionString });
+  // When the server drops a connection the pool is keeping idle (a restart, say),
+  // the next query opens a new one. Without this listener Node would crash instead.
+  pool.on('error', (err) => console.error('PostgreSQL closed an idle connection:', err.message));
   const wrap = (q: pg.Pool | pg.PoolClient): Queryable => ({
     query: async <Row>(sql: string, params?: unknown[]) => (await q.query(sql, params)).rows as Row[],
     exec: async (sql: string) => {
