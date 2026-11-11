@@ -1,5 +1,47 @@
 # Biz-Radar
 
-A searchable database of every business registered in East Baton Rouge Parish: our CSC 4402 group project.
+Biz-Radar is a searchable database of every business registered in East Baton Rouge Parish. It loads the parish's open business data, finds duplicates, and gives curators, contributors, business owners, sellers and developers their own screens. It is our group project for CSC 4402.
 
-Setup instructions arrive with the foundation pull request (WP0).
+## Run it
+
+You need [Node.js](https://nodejs.org) 24 or newer and git. Nothing else: the database is [PGlite](https://pglite.dev), a full PostgreSQL 18 that runs inside Node.
+
+```sh
+git clone https://github.com/dearah54-cmyk/4402Database_Management_Project.git
+cd 4402Database_Management_Project
+npm install
+npm run setup
+npm run dev
+```
+
+Then open http://localhost:3000.
+
+| Command | What it does |
+| --- | --- |
+| `npm run setup` | Builds your local database in `data/pglite` from the migrations |
+| `npm run dev` | Starts the website and restarts it when you save a file |
+| `npm test` | Runs every test |
+| `npm run check` | Checks the TypeScript types |
+| `npm run reset` | Deletes your local database and builds it again |
+
+Stop `npm run dev` before you run `setup` or `reset`: only one program at a time can open the PGlite files.
+
+To use a real PostgreSQL server instead, set `DATABASE_URL`, for example `DATABASE_URL=postgres://localhost:5432/bizradar npm run setup` on macOS or Linux. CI runs every test on both.
+
+## Where things are
+
+| Path | What's there |
+| --- | --- |
+| `db/migrations/` | The schema: numbered SQL files, applied in order |
+| `src/db.ts` | The `query` function every screen uses, for PGlite and PostgreSQL |
+| `src/migrate.ts` | Applies the migrations that haven't run yet |
+| `src/app.tsx` | The website: every screen is mounted here |
+| `src/screens/` | One file per screen; `sources.tsx` is the worked example to copy |
+| `src/page.tsx`, `public/style.css` | The frame and styles every screen shares |
+| `test/` | The tests `npm test` runs |
+
+Before you change anything, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Data
+
+Business records come from [Open Data BR](https://data.brla.gov), published by the City of Baton Rouge and Parish of East Baton Rouge.
