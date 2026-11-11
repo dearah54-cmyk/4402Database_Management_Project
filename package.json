@@ -1,0 +1,31 @@
+{
+  "name": "biz-radar",
+  "private": true,
+  "description": "A searchable database of every business registered in East Baton Rouge Parish.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "setup": "tsx src/setup.ts",
+    "reset": "tsx src/setup.ts --reset",
+    "test": "tsx --test --test-concurrency=1 test/*.test.ts",
+    "check": "tsc"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.16",
+    "@hono/node-server": "^2.1.6",
+    "hono": "^4.13.17",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}

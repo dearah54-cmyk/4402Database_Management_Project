@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { migrate } from '../src/migrate.ts';
+import { emptyDb, freshDb } from './helpers.ts';
+
+/** Writes migration files into a new temporary folder and returns its path. */
+async function folderWith(files: Record<string, string>): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'migrations-'));
+  for (const [name, sql] of Object.entries(files)) await writeFile(join(dir, name), sql);
+  return dir;
+}
+
+test('the real migrations apply, and a second run applies nothing', async () => {
+  const db = await freshDb();
+  assert.deepEqual(await migrate(db), []);
+  await db.close();
+});
+
+test('a failing migration leaves nothing behind', async () => {
+  const db = await emptyDb();
+  const dir = await folderWith({
+    '001_works.sql': 'create table a (x int);',
+    '002_fails.sql': 'create table b (x int); select * from no_such_table;',
+  });
+  await assert.rejects(migrate(db, dir), /no_such_table/);
+  const tables = await db.query<{ table_name: string }>(
+    "select table_name from information_schema.tables where table_schema = 'public' order by table_name",
+  );
+  assert.deepEqual(
+    tables.map((t) => t.table_name),
+    ['a', 'schema_migrations'],
+  );
+  await db.close();
+});
+
+test('badly named or same-numbered migrations are refused', async () => {
+  const db = await emptyDb();
+  await assert.rejects(migrate(db, await folderWith({ '1_short.sql': 'select 1;' })), /name migrations like/);
+  await assert.rejects(
+    migrate(db, await folderWith({ '001_one.sql': 'select 1;', '001_two.sql': 'select 2;' })),
+    /numbered 001/,
+  );
+  await db.close();
+});
+
+test('a migration edited after it ran is refused', async () => {
+  const db = await emptyDb();
+  const dir = await folderWith({ '001_one.sql': 'create table a (x int);' });
+  await migrate(db, dir);
+  await writeFile(join(dir, '001_one.sql'), 'create table a (x int, y int);');
+  await assert.rejects(migrate(db, dir), /changed after it ran/);
+  await db.close();
+});

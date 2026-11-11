@@ -1,0 +1,56 @@
+// Brings a database up to date with the files in db/migrations.
+//
+// Each file is one numbered change to the schema, such as 001_sources.sql.
+// The runner applies the files that have not run yet, in number order, each
+// inside its own transaction, so a file that fails changes nothing. It notes
+// every file it applies in the schema_migrations table, with a hash of the
+// file's text, so it can tell when a file was edited after it ran.
+
+import { createHash } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Db } from './db.ts';
+
+const MIGRATIONS = join(import.meta.dirname, '../db/migrations');
+const FILE_NAME = /^(\d{3})_[a-z0-9_]+\.sql$/;
+
+/** Applies every migration in dir that has not run yet and returns the names of the files it applied. */
+export async function migrate(db: Db, dir = MIGRATIONS): Promise<string[]> {
+  await db.exec(`
+    create table if not exists schema_migrations (
+      name       text primary key,
+      sha256     text not null,
+      applied_at timestamptz not null default now()
+    )`);
+  const rows = await db.query<{ name: string; sha256: string }>('select name, sha256 from schema_migrations');
+  const alreadyRan = new Map(rows.map((row) => [row.name, row.sha256]));
+
+  const files = (await readdir(dir)).filter((file) => file.endsWith('.sql')).sort();
+  const numbers = new Set<string>();
+  for (const file of files) {
+    const number = FILE_NAME.exec(file)?.[1];
+    if (!number) throw new Error(`${file}: name migrations like 002_businesses.sql`);
+    if (numbers.has(number)) throw new Error(`two migrations are numbered ${number}: renumber yours to the next free number`);
+    numbers.add(number);
+  }
+
+  const applied: string[] = [];
+  for (const file of files) {
+    const sql = await readFile(join(dir, file), 'utf8');
+    const sha256 = createHash('sha256').update(sql.replaceAll('\r\n', '\n')).digest('hex');
+    const ranBefore = alreadyRan.get(file);
+    if (ranBefore === sha256) continue;
+    if (ranBefore) {
+      throw new Error(
+        `${file} changed after it ran. If it is your own unmerged migration, run npm run reset. ` +
+          'If it is merged, undo the edit and make the change in a new migration.',
+      );
+    }
+    await db.transaction(async (tx) => {
+      await tx.exec(sql);
+      await tx.query('insert into schema_migrations (name, sha256) values ($1, $2)', [file, sha256]);
+    });
+    applied.push(file);
+  }
+  return applied;
+}
