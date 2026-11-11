@@ -6,6 +6,8 @@ Biz-Radar is a searchable database of every business registered in East Baton Ro
 
 You need [Node.js](https://nodejs.org) 24 or newer and git. Nothing else: the database is [PGlite](https://pglite.dev), a full PostgreSQL 18 that runs inside Node.
 
+While the repo is private, git needs you signed in to GitHub (your password won't work): run `gh auth login` first, or clone with GitHub Desktop.
+
 ```sh
 git clone https://github.com/dearah54-cmyk/4402Database_Management_Project.git
 cd 4402Database_Management_Project
@@ -16,6 +18,8 @@ npm run dev
 
 Then open http://localhost:3000.
 
+On Windows, run these in Command Prompt. PowerShell blocks `npm` until you run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
 | Command | What it does |
 | --- | --- |
 | `npm run setup` | Builds your local database in `data/pglite` from the migrations |
@@ -24,9 +28,11 @@ Then open http://localhost:3000.
 | `npm run check` | Checks the TypeScript types |
 | `npm run reset` | Deletes your local database and builds it again |
 
-Stop `npm run dev` before you run `setup` or `reset`: only one program at a time can open the PGlite files.
+Only one program at a time can open the PGlite files, so stop `npm run dev` before you run `setup`, `reset` or any other script that uses the database. If you forget, the script stops with "The database is open in another program".
 
-To use a real PostgreSQL server instead, set `DATABASE_URL`, for example `DATABASE_URL=postgres://localhost:5432/bizradar npm run setup` on macOS or Linux. CI runs every test on both.
+To use a real PostgreSQL server instead, create a database there and set `DATABASE_URL` to it, for example `DATABASE_URL=postgres://localhost:5432/bizradar npm run setup` on macOS or Linux.
+
+`npm test` never touches `DATABASE_URL`. It runs on a throwaway PGlite database, or on `TEST_DATABASE_URL` if you set it, which it wipes first. CI runs every test on PGlite (Linux and Windows) and on PostgreSQL 18.
 
 ## Where things are
 
@@ -40,7 +46,7 @@ To use a real PostgreSQL server instead, set `DATABASE_URL`, for example `DATABA
 | `src/page.tsx`, `public/style.css` | The frame and styles every screen shares |
 | `test/` | The tests `npm test` runs |
 
-Before you change anything, read [CONTRIBUTING.md](CONTRIBUTING.md).
+Before you change anything, read [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents get the same rules from [AGENTS.md](AGENTS.md).
 
 ## Data
 
