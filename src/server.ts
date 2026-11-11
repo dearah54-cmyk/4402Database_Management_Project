@@ -9,8 +9,13 @@ const db = await openDb();
 await migrate(db);
 
 const port = Number(process.env.PORT ?? 3000);
-serve({ fetch: createApp(db).fetch, port });
-console.log(`Biz-Radar is running at http://localhost:${port}`);
+// hostname 'localhost': only this computer can open the site, not others on the same Wi-Fi.
+serve({ fetch: createApp(db).fetch, port, hostname: 'localhost' }, () => {
+  console.log(`Biz-Radar is running at http://localhost:${port}`);
+}).on('error', (err) => {
+  console.error(`Could not start on port ${port}: ${err.message}. Is npm run dev already running in another window?`);
+  process.exit(1);
+});
 
 // Close the database cleanly on Ctrl+C, so PGlite finishes writing its files.
 for (const signal of ['SIGINT', 'SIGTERM']) {

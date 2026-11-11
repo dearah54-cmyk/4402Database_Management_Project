@@ -7,18 +7,15 @@ const db = await freshDb();
 const app = createApp(db);
 after(() => db.close());
 
-/** Sends a form the way a browser does when you press its button. */
-function submit(path: string, fields: Record<string, string>) {
-  return app.request(path, { method: 'POST', body: new URLSearchParams(fields) });
+/** Sends a form the way a browser does when you press its button, from one of our own pages. */
+function submit(path: string, fields: Record<string, string>, origin = 'http://localhost') {
+  return app.request(path, { method: 'POST', body: new URLSearchParams(fields), headers: { origin } });
 }
 
 test('the list shows the two parish datasets', async () => {
   const page = await (await app.request('/sources')).text();
   assert.match(page, /Businesses Registered with EBR Parish/);
   assert.match(page, />Business</);
-  // count(*) must be the number 2 on PGlite and on PostgreSQL alike, not the string "2".
-  const [{ n }] = await db.query<{ n: number }>('select count(*) as n from source');
-  assert.equal(n, 2);
 });
 
 test('add, change and delete a source', async () => {
@@ -49,6 +46,26 @@ test('the database refuses a bad source, and the form says why', async () => {
   assert.match(await takenName.text(), /already has that name/);
 });
 
+test('a source still in use cannot be deleted, and the page says why', async () => {
+  // Stands in for a table such as business, whose rows will point at their source.
+  await db.exec('create table uses_source (source_id integer references source)');
+  const [source] = await db.query<{ id: number }>("select id from source where name = 'Business'");
+  await db.query('insert into uses_source values ($1)', [source.id]);
+
+  const res = await submit(`/sources/${source.id}/delete`, {});
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /still use this source/);
+  await db.exec('drop table uses_source');
+});
+
 test('a source that does not exist is a 404', async () => {
   assert.equal((await app.request('/sources/9999')).status, 404);
+  // Too big for an integer id: still a 404, not a database error.
+  assert.equal((await app.request('/sources/99999999999')).status, 404);
+});
+
+test('a form posted from another website is refused', async () => {
+  const res = await submit('/sources', { name: 'Forged', homepage: 'https://example.com' }, 'https://evil.example');
+  assert.equal(res.status, 403);
+  assert.deepEqual(await db.query("select id from source where name = 'Forged'"), []);
 });

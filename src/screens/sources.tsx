@@ -56,7 +56,8 @@ sources.post('/', async (c) => {
   return c.redirect('/sources', 303);
 });
 
-sources.get('/:id{[0-9]+}', async (c) => {
+// {1,9}: every id fits in a PostgreSQL integer, so a longer number is a 404, not a database error.
+sources.get('/:id{[0-9]{1,9}}', async (c) => {
   const id = Number(c.req.param('id'));
   const [source] = await c.var.db.query<Source>(
     'select id, name, homepage, may_store, attribution from source where id = $1',
@@ -66,7 +67,7 @@ sources.get('/:id{[0-9]+}', async (c) => {
   return c.html(<EditPage id={id} fields={source} />);
 });
 
-sources.post('/:id{[0-9]+}', async (c) => {
+sources.post('/:id{[0-9]{1,9}}', async (c) => {
   const id = Number(c.req.param('id'));
   const fields = readForm(await c.req.parseBody());
   try {
@@ -83,8 +84,19 @@ sources.post('/:id{[0-9]+}', async (c) => {
   return c.redirect('/sources', 303);
 });
 
-sources.post('/:id{[0-9]+}/delete', async (c) => {
-  await c.var.db.query('delete from source where id = $1', [Number(c.req.param('id'))]);
+sources.post('/:id{[0-9]{1,9}}/delete', async (c) => {
+  const id = Number(c.req.param('id'));
+  try {
+    await c.var.db.query('delete from source where id = $1', [id]);
+  } catch (err) {
+    // A foreign key refuses the delete while other rows still point at this source.
+    if (!brokenConstraint(err)) throw err;
+    const [source] = await c.var.db.query<Source>(
+      'select id, name, homepage, may_store, attribution from source where id = $1',
+      [id],
+    );
+    return c.html(<EditPage id={id} fields={source} error="Other records still use this source, so it can't be deleted." />, 422);
+  }
   return c.redirect('/sources', 303);
 });
 
@@ -92,7 +104,10 @@ function listSources(db: Db) {
   return db.query<Source>('select id, name, homepage, may_store, attribution from source order by name');
 }
 
-/** The form's fields, tidied: spaces trimmed, and an unticked box (which browsers leave out) read as false. */
+/**
+ * The form's fields, tidied: spaces trimmed, and an unticked box (which browsers leave out) read as false.
+ * A blank number or date field must reach SQL as null, not '': write text('employees') || null.
+ */
 function readForm(form: Record<string, unknown>): SourceFields {
   const text = (name: string) => String(form[name] ?? '').trim();
   return {
@@ -129,6 +144,7 @@ function SourcesPage({ rows, draft, error }: { rows: Source[]; draft: SourceFiel
                 <a href={`/sources/${source.id}`}>{source.name}</a>
               </td>
               <td>
+                {/* Safe only because the database keeps homepage to http(s)://. Never put a stored URL in href without such a check. */}
                 <a href={source.homepage}>{source.homepage}</a>
               </td>
               <td>{source.may_store ? 'Yes' : 'No'}</td>

@@ -1,7 +1,7 @@
 /* One small stylesheet for every screen. It styles plain HTML elements, so screens need no classes except .error. */
 
 body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1d1d1f; background: #fafafa; }
-nav { display: flex; gap: 1.5rem; align-items: baseline; padding: 0.75rem 1.5rem; background: #1d3557; }
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: baseline; padding: 0.75rem 1.5rem; background: #1d3557; }
 nav strong, nav a { color: #fff; }
 main { max-width: 60rem; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
 
