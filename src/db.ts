@@ -28,6 +28,14 @@ pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 pg.types.setTypeParser(pg.types.builtins.INTERVAL, (text) => text);
 // A JavaScript Date passed as a parameter is sent in UTC, as PGlite sends it.
 pg.defaults.parseInputDatesAsUTC = true;
+// Arrays of dates, intervals and bigints follow the same rules, as they do on
+// PGlite. pg's TypeScript types list no array type ids, hence the casts. The
+// ids are PostgreSQL's: text[] 1009, date[] 1182, interval[] 1187, bigint[] 1016.
+type TypeId = Parameters<typeof pg.types.getTypeParser>[0];
+const textArray = pg.types.getTypeParser(1009 as TypeId);
+pg.types.setTypeParser(1182 as TypeId, textArray);
+pg.types.setTypeParser(1187 as TypeId, textArray);
+pg.types.setTypeParser(1016 as TypeId, (text) => textArray(text).map((x: string | null) => (x === null ? null : Number(x))));
 
 export interface Queryable {
   /** Runs one SQL statement. Pass values as $1, $2 … in params, never by gluing strings together. */
@@ -57,7 +65,7 @@ export function brokenConstraint(err: unknown): string | undefined {
   // PostgreSQL error codes starting with 23 mean "integrity constraint violation".
   if (!code?.startsWith('23')) return undefined;
   // A not-null refusal names its table and column but not its constraint, so
-  // build the name PostgreSQL 18 gives it, such as "lead_stage_not_null".
+  // build PostgreSQL 18's default name for it, such as "lead_stage_not_null".
   return constraint ?? (column && `${table}_${column}_not_null`);
 }
 
@@ -100,7 +108,7 @@ async function lock(lockFile: string) {
   } catch {
     const pid = Number(await readFile(lockFile, 'utf8'));
     if (pid > 0 && isRunning(pid)) {
-      throw new Error(`The database is open in another program (process ${pid}), probably npm run dev. Stop it, then try again.`);
+      throw new Error(`The database is open in another program (process ${pid}), probably npm run dev. Stop it, then try again. If nothing is running, delete data/pglite.lock.`);
     }
     // The program that wrote it crashed without closing the database. (Two
     // programs taking over the same stale lock at the same instant could both

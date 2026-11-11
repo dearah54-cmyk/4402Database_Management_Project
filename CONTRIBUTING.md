@@ -11,7 +11,7 @@ GitHub can't enforce these rules on our private repo yet, so it's on us: never p
 3. Open a draft pull request early, so the group can see your progress.
 4. Keep each pull request under about 300 changed lines. Several small ones beat one big one.
 5. In the pull request that finishes your issue, write `Closes #12` with your issue's number.
-6. Mark it ready for review and get one approval. If GitHub shows **Update branch**, press it and wait for CI to run again. When CI passes, press **Squash and merge**.
+6. Mark it ready for review and get one approval. Right before you merge, bring `main` into your branch (the steps below) and push. If that brought anything in, wait for CI to pass again. Then press **Squash and merge**.
 7. Start your next piece on a new branch from `main`, not on the merged one.
 
 If `main` moves while you work, bring its changes into your branch: `git switch main`, `git pull`, `git switch wp2-importers`, `git merge main`.
@@ -32,7 +32,7 @@ The schema lives in `db/migrations/`, one numbered SQL file per change.
 - Add a file with the next free number, such as `002_businesses.sql`.
 - Never edit a migration that is already merged into `main`. Make the change in a new one. CI refuses a pull request that edits one.
 - Run `npm run setup` to apply your migration. If you edit your own unmerged migration, run `npm run reset` to start over.
-- Two pull requests used the same number? Whoever merges second renumbers theirs and runs `npm run reset`. Pressing **Update branch** before you merge shows the clash.
+- Two pull requests used the same number? Whoever merges second renumbers theirs and runs `npm run reset`. Bringing `main` into your branch before you merge shows the clash.
 - Put the rules in the database: `not null`, `unique`, `check` and foreign keys. Screens show the database's reason for refusing a row instead of checking the same rule again.
 - Migrations hold the schema and short fixed lists, such as the two sources in `001_sources.sql`. Imported, sample and generated rows load from scripts, never from a migration.
 - PGlite only has the extensions listed in `src/db.ts`. A migration that needs another, such as `citext`, also adds it there: import it from `@electric-sql/pglite/contrib/citext` and add it to the `extensions` list.

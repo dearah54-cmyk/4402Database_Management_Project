@@ -9,11 +9,11 @@ const db = await openDb();
 await migrate(db);
 
 const port = Number(process.env.PORT ?? 3000);
-// hostname 'localhost': only this computer can open the site, not others on the same Wi-Fi.
-serve({ fetch: createApp(db).fetch, port, hostname: 'localhost' }, () => {
+// 127.0.0.1: only this computer can open the site, not others on the same Wi-Fi.
+serve({ fetch: createApp(db).fetch, port, hostname: '127.0.0.1' }, () => {
   console.log(`Biz-Radar is running at http://localhost:${port}`);
 }).on('error', (err) => {
-  console.error(`Could not start on port ${port}: ${err.message}. Is npm run dev already running in another window?`);
+  console.error(`Could not start on port ${port}: another program is using it (${err.message}). Stop that program, or set PORT to a free port such as 3001.`);
   process.exit(1);
 });
 

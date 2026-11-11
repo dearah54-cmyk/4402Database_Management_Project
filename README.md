@@ -4,9 +4,9 @@ Biz-Radar is a searchable database of every business registered in East Baton Ro
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 24 or newer and git. Nothing else: the database is [PGlite](https://pglite.dev), a full PostgreSQL 18 that runs inside Node.
+You need [Node.js](https://nodejs.org) 24 or newer and git. Nothing else to run the app: the database is [PGlite](https://pglite.dev), a full PostgreSQL 18 that runs inside Node.
 
-While the repo is private, git needs you signed in to GitHub (your password won't work): run `gh auth login` first, or clone with GitHub Desktop.
+While the repo is private, git needs you signed in to GitHub (your password won't work). Install [GitHub CLI](https://cli.github.com), run `gh auth login` and choose HTTPS, or clone with [GitHub Desktop](https://desktop.github.com).
 
 ```sh
 git clone https://github.com/dearah54-cmyk/4402Database_Management_Project.git
@@ -28,7 +28,7 @@ On Windows, run these in Command Prompt. PowerShell blocks `npm` until you run `
 | `npm run check` | Checks the TypeScript types |
 | `npm run reset` | Deletes your local database and builds it again |
 
-Only one program at a time can open the PGlite files, so stop `npm run dev` before you run `setup`, `reset` or any other script that uses the database. If you forget, the script stops with "The database is open in another program".
+Only one program at a time can open the PGlite files, so stop `npm run dev` before you run `setup`, `reset` or any other script that uses the database. If you forget, the script stops with "The database is open in another program". If nothing is running, delete `data/pglite.lock`.
 
 To use a real PostgreSQL server instead, create a database there and set `DATABASE_URL` to it, for example `DATABASE_URL=postgres://localhost:5432/bizradar npm run setup` on macOS or Linux.
 
