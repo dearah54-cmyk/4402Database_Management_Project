@@ -64,7 +64,7 @@ test('the sample rows in db/sample load into a new database', async () => {
   await db.close();
 });
 
-test('sample rows load into a new database only, even when a migration has the same file name', async () => {
+test('sample rows load into a new database only, even when a migration has the same file name', async (t) => {
   const db = await freshDb();
   const dir = await folderWith({
     '001_sources.sql':
@@ -76,5 +76,11 @@ test('sample rows load into a new database only, even when a migration has the s
   assert.deepEqual(await db.query("select name from source where name = 'Sample'"), [
     { name: 'Sample' },
   ]);
+
+  // A sample file that arrives later, say from a git pull, waits for npm run reset.
+  const log = t.mock.method(console, 'log', () => {});
+  await writeFile(join(dir, '002_more.sql'), 'select 1;');
+  assert.deepEqual(await loadSamples(db, dir), []);
+  assert.match(String(log.mock.calls[0]?.arguments[0]), /002_more\.sql.*npm run reset/);
   await db.close();
 });

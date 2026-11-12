@@ -11,13 +11,13 @@ flowchart LR
 ```
 
 1. `git switch main`, `git pull`, then `git switch -c lane2-business`
-2. `git push -u origin HEAD`, then open a **draft** pull request, so the group sees your progress.
+2. Commit your first change (`git add .`, then `git commit -m "Add the business table"`). Then `git push -u origin HEAD` and open a **draft** pull request, so the group sees your progress.
 3. Keep it under about 300 changed lines. Several small ones beat one big one.
-4. Bring `main` in and test: `git fetch`, `git merge --no-edit origin/main`, then `npm test`. Commit what it changed and push.
+4. Commit your work, then bring `main` in and test: `git fetch`, `git merge --no-edit origin/main`, then `npm test`. Commit what it changed and push.
 5. Mark it ready. Once one teammate approves and CI is green, repeat step 4, wait for green, then press **Squash and merge**.
 6. Start the next piece on a new branch from `main`.
 
-`git merge` says CONFLICT? Open the files it names in VS Code, keep the right lines, then `git add .` and `git commit --no-edit`.
+`git merge` says CONFLICT? Before `npm test`, open the files it names in VS Code. Where both sides added lines, keep both (**Accept Both Changes**). Then `git add .` and `git commit --no-edit`.
 
 Stuck for more than a day? Say so in the group chat.
 
@@ -35,7 +35,7 @@ Stuck for more than a day? Say so in the group chat.
 - Same number as a teammate's? Whoever merges second renumbers theirs and runs `npm run reset`.
 - Put the rules in the database: `not null`, `unique`, `check`, foreign keys. Screens show its reason for refusing a row.
 - Explain a column with `comment on column`. The [database diagram](docs/schema.md) shows it.
-- Migrations hold the schema and short fixed lists. Sample rows go in `db/sample/`, numbered like migrations: a new database loads them, and tests don't. After you add or change one, run `npm run reset`. Imported rows load from scripts.
+- Migrations hold the schema and short fixed lists. Sample rows go in `db/sample/`, numbered like migrations: a new database loads them, and tests don't. After you add, change or pull one, run `npm run reset`. Imported rows load from scripts.
 - Need an extension such as `citext`? Add it to the `extensions` list in `src/db.ts` too.
 
 SQL style: lowercase, `snake_case`, singular table names, and `id integer generated always as identity primary key`. Call it `account`, not `user` (a reserved word). Use `timestamptz` for moments and `date` for days, passed as text such as `'2026-12-01'`.
@@ -47,8 +47,8 @@ Copy `src/screens/sources.tsx` and `test/sources.test.ts`, mount the screen in `
 ## Review a pull request
 
 1. Read the whole diff on GitHub. Ask about any line you can't explain.
-2. Try it: `git fetch`, `git switch <their-branch>`, `git pull`, `npm run dev`.
-3. Done? Press Ctrl+C, `git switch main`, then `npm run reset` to drop their migrations.
+2. Commit your own work. Then try theirs: `git fetch`, `git switch <their-branch>`, `git pull`, `npm run reset`, `npm run dev`.
+3. Done? Press Ctrl+C, go back to your branch (`git switch -`), then `npm run reset` to drop their migrations.
 4. Approve it, or say exactly what to fix.
 
 ## Editor

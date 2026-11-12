@@ -68,9 +68,11 @@ export async function migrate(db: Db, dir = MIGRATIONS, prefix = ''): Promise<st
         ]);
       });
     } catch (err) {
-      throw new Error(`${name} failed, so none of it was applied: ${(err as Error).message}`, {
-        cause: err,
-      });
+      throw new Error(
+        `${name} failed, so none of it was applied: ${(err as Error).message}. ` +
+          'If it is yours, fix it. Then run npm run reset.',
+        { cause: err },
+      );
     }
     applied.push(name);
   }
@@ -79,8 +81,17 @@ export async function migrate(db: Db, dir = MIGRATIONS, prefix = ''): Promise<st
 
 /** Loads db/sample into a database that has no sample rows yet: the first run, and after npm run reset. Run it after migrate. */
 export async function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
-  const [loaded] = await db.query(
-    "select 1 from schema_migrations where name like 'sample/%' limit 1",
+  if (!existsSync(dir)) return [];
+  const rows = await db.query<{ name: string }>(
+    "select name from schema_migrations where name like 'sample/%'",
   );
-  return loaded || !existsSync(dir) ? [] : migrate(db, dir, 'sample/');
+  if (rows.length === 0) return migrate(db, dir, 'sample/');
+  const loaded = new Set(rows.map((row) => row.name));
+  const missing = (await readdir(dir)).filter(
+    (f) => f.endsWith('.sql') && !loaded.has(`sample/${f}`),
+  );
+  if (missing.length > 0) {
+    console.log(`Not loaded yet: db/sample/${missing.join(', ')}. Run npm run reset to load them.`);
+  }
+  return [];
 }

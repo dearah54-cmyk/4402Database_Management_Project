@@ -54,7 +54,7 @@ Next: [how we work](CONTRIBUTING.md).
 - **git asks for a password:** the repo is private. Install [GitHub CLI](https://cli.github.com) and run `gh auth login`, or use [GitHub Desktop](https://desktop.github.com).
 - **PowerShell blocks npm (Windows):** use Command Prompt, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 - **"The database is open in another program":** stop `npm run dev` first. If nothing is running, delete `data/pglite.lock`.
-- **Port 3000 is busy:** run `PORT=3001 npm run dev`. On Windows, first run `set PORT=3001` (Command Prompt) or `$env:PORT=3001` (PowerShell), then `npm run dev`.
+- **Port 3000 is busy:** run `PORT=3001 npm run dev`. On Windows, first run `set PORT=3001` (Command Prompt) or `$env:PORT='3001'` (PowerShell), then `npm run dev`.
 - **A real PostgreSQL server:** create a database, then set `DATABASE_URL` the same way as `PORT`, such as `postgres://localhost:5432/bizradar`. Tests never touch it.
 
 </details>
