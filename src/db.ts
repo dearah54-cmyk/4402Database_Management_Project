@@ -90,13 +90,16 @@ async function openPglite(dataDir: string): Promise<Db> {
       await q.exec(sql);
     },
   });
+  let closing: Promise<void> | undefined;
   return {
     ...wrap(lite),
     transaction: (fn) => lite.transaction((tx) => fn(wrap(tx))),
-    async close() {
-      await lite.close();
-      if (onDisk) await rm(lockFile, { force: true });
-    },
+    // Ctrl+C reaches npm run dev twice (from the terminal and from tsx watch), so close only once.
+    close: () =>
+      (closing ??= (async () => {
+        await lite.close();
+        if (onDisk) await rm(lockFile, { force: true });
+      })()),
   };
 }
 
@@ -132,6 +135,7 @@ function isRunning(pid: number): boolean {
 
 async function openPostgres(connectionString: string): Promise<Db> {
   const pool = new pg.Pool({ connectionString });
+  let ending: Promise<void> | undefined;
   // When the server drops a connection the pool is keeping idle (a restart, say),
   // the next query opens a new one. Without this listener Node would crash instead.
   pool.on('error', (err) => console.error('PostgreSQL closed an idle connection:', err.message));
@@ -158,6 +162,6 @@ async function openPostgres(connectionString: string): Promise<Db> {
         client.release();
       }
     },
-    close: () => pool.end(),
+    close: () => (ending ??= pool.end()),
   };
 }

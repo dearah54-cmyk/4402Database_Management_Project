@@ -20,6 +20,7 @@ test('PGlite and PostgreSQL return the same JavaScript values', async () => {
   const [sent] = await db.query('select $1::date as day', [new Date('2026-12-01T00:00:00Z')]);
   assert.deepEqual(sent, { day: '2026-12-01' });
   await db.close();
+  await db.close(); // closing twice is harmless, on both drivers
 });
 
 test('a refused row names the rule it broke, on both drivers', async () => {
@@ -36,6 +37,7 @@ test('only one program at a time can open the PGlite files', async () => {
   const first = await openDb(dataDir);
   await assert.rejects(openDb(dataDir), /open in another program/);
   await first.close();
+  await first.close(); // closing twice is harmless
 
   // A lock left behind by a program that crashed doesn't block the next one.
   await writeFile(`${dataDir}.lock`, '2147483647');
