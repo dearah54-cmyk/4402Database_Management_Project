@@ -1,6 +1,4 @@
-# Runs on every pull request and on main: the type check, then every test,
-# on PGlite (on Linux and on Windows, like the graders' laptops) and on a real
-# PostgreSQL 18 server.
+# Every pull request: types and tests on PGlite (Linux and Windows) and on PostgreSQL 18.
 name: CI
 
 on:
@@ -24,7 +22,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run check
       - run: npm run setup
       - run: npm test
 

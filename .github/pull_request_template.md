@@ -4,7 +4,5 @@
 
 ## How I checked it
 
-- [ ] `npm test` and `npm run check` pass
+- [ ] `npm test` passes
 - [ ] I read the whole diff and can explain every line
-
-Closes #

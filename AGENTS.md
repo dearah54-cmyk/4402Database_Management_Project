@@ -8,5 +8,5 @@ Read and follow [CONTRIBUTING.md](CONTRIBUTING.md) before you change anything. T
 - Inside `db.transaction(async (tx) => …)`, use `tx` for every query, never `db`.
 - Stop `npm run dev` before running any other script that opens the database.
 - Copy the shape of `src/screens/sources.tsx` and `test/sources.test.ts` for new screens and tests. Ask before inventing a new pattern.
-- Run `npm run check` and `npm test` before you say a change is done.
+- Run `npm test` (it checks the types too) before you say a change is done.
 - Never commit secrets or `.env` files.

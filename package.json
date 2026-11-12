@@ -7,11 +7,11 @@
     "node": ">=24"
   },
   "scripts": {
+    "predev": "npm install --no-audit --no-fund",
     "dev": "tsx watch src/server.ts",
     "setup": "tsx src/setup.ts",
     "reset": "tsx src/setup.ts --reset",
-    "test": "tsx --test --test-concurrency=1 \"test/**/*.test.ts\"",
-    "check": "tsc"
+    "test": "tsc && tsx --test --test-concurrency=1 \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",
