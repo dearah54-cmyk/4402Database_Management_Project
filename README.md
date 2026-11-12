@@ -8,7 +8,7 @@ Every business in East Baton Rouge Parish, in one searchable database. Our CSC 4
 
 **In your browser:** click the button above. The app opens by itself, with nothing to install.
 
-**On your computer**, with [Node.js 24+](https://nodejs.org):
+**On your computer**, with [Node.js 24+](https://nodejs.org) and [Git](https://git-scm.com/downloads):
 
 ```sh
 git clone https://github.com/dearah54-cmyk/4402Database_Management_Project.git
@@ -16,13 +16,13 @@ cd 4402Database_Management_Project
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Then open http://127.0.0.1:3000.
 
-| Command         | What it does                                                                    |
-| --------------- | ------------------------------------------------------------------------------- |
-| `npm run dev`   | Installs, updates the database, serves the site, restarts when you save         |
-| `npm test`      | Formats your files, redraws the database diagram, checks types, runs every test |
-| `npm run reset` | Wipes your local database and builds it again                                   |
+| Command         | What it does                                                                             |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `npm run dev`   | Installs, updates the database, serves the site, restarts when you save a file in `src/` |
+| `npm test`      | Formats your files, redraws the database diagram, checks types, runs every test          |
+| `npm run reset` | Wipes your local database and builds it again                                            |
 
 ## How it fits together
 
@@ -30,15 +30,15 @@ Then open http://localhost:3000.
 flowchart LR
   B[Browser] --> S["Screens<br/>src/screens/"]
   S --> Q["query()<br/>src/db.ts"]
-  Q --> P[("PGlite<br/>data/pglite")]
-  Q -.->|if DATABASE_URL is set| G[("PostgreSQL 18")]
+  Q --> P[("PGlite: PostgreSQL inside Node<br/>data/pglite")]
+  Q -.->|if DATABASE_URL is set| G[("PostgreSQL 18 server")]
   M["Migrations<br/>db/migrations/"] -->|applied when the app starts| P
-  D["Sample rows<br/>db/sample/"] -->|loaded once| P
+  D["Sample rows<br/>db/sample/"] -->|loaded into a new database| P
 ```
 
 ```text
 db/migrations/   the schema: one numbered SQL file per change
-db/sample/       sample rows every database loads once
+db/sample/       sample rows a new database loads (tests don't)
 docs/schema.md   the database diagram, drawn by npm test
 src/screens/     one file per screen; copy sources.tsx
 src/db.ts        query(), the same on PGlite and PostgreSQL
@@ -54,8 +54,8 @@ Next: [how we work](CONTRIBUTING.md).
 - **git asks for a password:** the repo is private. Install [GitHub CLI](https://cli.github.com) and run `gh auth login`, or use [GitHub Desktop](https://desktop.github.com).
 - **PowerShell blocks npm (Windows):** use Command Prompt, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 - **"The database is open in another program":** stop `npm run dev` first. If nothing is running, delete `data/pglite.lock`.
-- **Port 3000 is busy:** set `PORT` to 3001.
-- **A real PostgreSQL server:** set `DATABASE_URL`, such as `postgres://localhost:5432/bizradar`. Tests never touch it.
+- **Port 3000 is busy:** run `PORT=3001 npm run dev`. On Windows, first run `set PORT=3001` (Command Prompt) or `$env:PORT=3001` (PowerShell), then `npm run dev`.
+- **A real PostgreSQL server:** create a database, then set `DATABASE_URL` the same way as `PORT`, such as `postgres://localhost:5432/bizradar`. Tests never touch it.
 
 </details>
 

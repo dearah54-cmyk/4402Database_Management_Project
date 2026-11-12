@@ -1,7 +1,10 @@
 // GitHub Codespaces: the README's button opens the repo here and starts the app.
 {
   "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
-  "postAttachCommand": "npm run dev",
+  // A stopped codespace can leave the database lock behind. Nothing runs yet at start, so clear it.
+  "postStartCommand": "rm -f data/pglite.lock",
+  // Starts the app once, however many windows attach.
+  "postAttachCommand": "flock -n -E 0 /tmp/biz-radar-dev.lock npm run dev",
   "portsAttributes": {
     "3000": { "label": "Biz-Radar", "onAutoForward": "openPreview" }
   },

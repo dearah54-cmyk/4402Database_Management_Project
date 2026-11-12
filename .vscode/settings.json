@@ -1,4 +1,6 @@
 {
   "editor.formatOnSave": true,
-  "editor.defaultFormatter": "esbenp.prettier-vscode"
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  // Never reformat SQL: a merged migration must stay exactly as it ran.
+  "[sql]": { "editor.formatOnSave": false }
 }

@@ -6,8 +6,8 @@
 // every file it applies in the schema_migrations table, with a hash of the
 // file's text, so it can tell when a file was edited after it ran.
 //
-// Sample rows in db/sample load the same way, after the migrations, so every
-// database gets each new sample file once.
+// Sample rows in db/sample load the same way, after the migrations, but only
+// into a new database: the first run, and after npm run reset.
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -36,11 +36,11 @@ export async function migrate(db: Db, dir = MIGRATIONS, prefix = ''): Promise<st
   const fileByNumber = new Map<string, string>();
   for (const file of files) {
     const number = FILE_NAME.exec(file)?.[1];
-    if (!number) throw new Error(`${file}: name migrations like 002_businesses.sql`);
+    if (!number) throw new Error(`${prefix}${file}: name it like 002_businesses.sql`);
     const other = fileByNumber.get(number);
     if (other) {
       throw new Error(
-        `${other} and ${file} are both numbered ${number}. Give yours the next free number, then run npm run reset.`,
+        `${prefix}${other} and ${prefix}${file} are both numbered ${number}. Give yours the next free number, then run npm run reset.`,
       );
     }
     fileByNumber.set(number, file);
@@ -56,7 +56,7 @@ export async function migrate(db: Db, dir = MIGRATIONS, prefix = ''): Promise<st
     if (ranBefore) {
       throw new Error(
         `${name} changed after it ran. If it isn't merged yet (yours, or one from a pull request you tried), run npm run reset. ` +
-          'If it is merged, undo the edit and make the change in a new numbered file.',
+          'If it is merged, undo the edit and make the change in a new migration.',
       );
     }
     try {
@@ -77,7 +77,10 @@ export async function migrate(db: Db, dir = MIGRATIONS, prefix = ''): Promise<st
   return applied;
 }
 
-/** Loads each sample file in db/sample that hasn't loaded yet. Run it after migrate. */
-export function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
-  return existsSync(dir) ? migrate(db, dir, 'sample/') : Promise.resolve([]);
+/** Loads db/sample into a database that has no sample rows yet: the first run, and after npm run reset. Run it after migrate. */
+export async function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
+  const [loaded] = await db.query(
+    "select 1 from schema_migrations where name like 'sample/%' limit 1",
+  );
+  return loaded || !existsSync(dir) ? [] : migrate(db, dir, 'sample/');
 }

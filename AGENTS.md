@@ -3,7 +3,7 @@
 Read and follow [CONTRIBUTING.md](CONTRIBUTING.md) before you change anything. The rules agents break most often:
 
 - Never edit a migration in `db/migrations/` that is already on `main`. Add a new file with the next free number.
-- Never put data rows in a migration. Sample rows go in `db/sample/`; imported rows load from scripts.
+- Migrations hold the schema and short fixed lists, like the two sources in `001_sources.sql`. Sample rows go in `db/sample/` (tests don't load them); imported rows load from scripts.
 - Pass values to SQL as `$1, $2 …` parameters, never by building SQL strings.
 - Inside `db.transaction(async (tx) => …)`, use `tx` for every query, never `db`.
 - Stop `npm run dev` before running any other script that opens the database.

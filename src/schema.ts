@@ -16,6 +16,8 @@ const SHORT_TYPES: Record<string, string> = {
   'double precision': 'float8',
 };
 const KEY_NAMES: Record<string, string> = { p: 'PK', f: 'FK', u: 'UK' };
+// Mermaid reads "~a to ~b" in a note as a type, so ~ becomes the look-alike tilde U+223C.
+const TILDE = String.fromCodePoint(0x223c);
 
 /** The tables in the public schema, as a Mermaid ER diagram in Markdown. */
 export async function drawSchema(db: Queryable): Promise<string> {
@@ -34,34 +36,51 @@ export async function drawSchema(db: Queryable): Promise<string> {
     join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
     where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname <> 'schema_migrations'
     order by c.relname, a.attnum`);
-  const links = await db.query<{ child: string; parent: string; cols: string; required: boolean }>(`
+  const links = await db.query<{
+    child: string;
+    parent: string;
+    cols: string;
+    required: boolean;
+    single: boolean;
+    identifying: boolean;
+  }>(`
     select c.relname as child, p.relname as parent,
-           string_agg(a.attname, ', ' order by a.attnum) as cols, bool_and(a.attnotnull) as required
+           string_agg(a.attname, ', ' order by a.attnum) as cols, bool_and(a.attnotnull) as required,
+           exists (select 1 from pg_constraint u where u.conrelid = k.conrelid
+                   and u.contype in ('p', 'u') and u.conkey <@ k.conkey) as single,
+           exists (select 1 from pg_constraint u where u.conrelid = k.conrelid
+                   and u.contype = 'p' and k.conkey <@ u.conkey) as identifying
     from pg_constraint k
     join pg_class c on c.oid = k.conrelid
     join pg_class p on p.oid = k.confrelid
     join pg_attribute a on a.attrelid = k.conrelid and a.attnum = any(k.conkey)
     where k.contype = 'f' and c.relnamespace = 'public'::regnamespace
-    group by k.oid, c.relname, p.relname
+    group by k.oid, k.conrelid, k.conkey, c.relname, p.relname
     order by c.relname, cols`);
 
   const lines = ['erDiagram'];
   for (const link of links) {
-    // ||: each child row has exactly one parent. |o: the column may be null, so zero or one.
+    // Parent side: || exactly one, |o zero or one (the column may be null).
+    // Line: -- solid when the link is part of the child's primary key, .. dashed when not.
+    // Child side: o{ zero or more, o| at most one (the link columns are unique).
+    const parentEnd = link.required ? '||' : '|o';
+    const line = link.identifying ? '--' : '..';
+    const childEnd = link.single ? 'o|' : 'o{';
     lines.push(
-      `  ${link.parent} ${link.required ? '||' : '|o'}--o{ ${link.child} : "${link.cols}"`,
+      `  "${link.parent}" ${parentEnd}${line}${childEnd} "${link.child}" : "${link.cols}"`,
     );
   }
   let table = '';
   for (const { tbl, col, type, keys, note } of columns) {
     if (tbl !== table) {
       if (table) lines.push('  }');
-      lines.push(`  ${tbl} {`);
+      lines.push(`  "${tbl}" {`);
       table = tbl;
     }
     const keyList = ['p', 'f', 'u'].filter((k) => keys.includes(k)).map((k) => KEY_NAMES[k]);
     const shortType = (SHORT_TYPES[type] ?? type).replaceAll(' ', '_');
-    const comment = note ? ` "${note.replaceAll('"', "'")}"` : '';
+    const oneLine = note?.replace(/\s+/g, ' ').replaceAll('"', "'").replaceAll('~', TILDE);
+    const comment = oneLine ? ` "${oneLine}"` : '';
     lines.push(
       `    ${shortType} ${col}${keyList.length ? ` ${keyList.join(', ')}` : ''}${comment}`,
     );

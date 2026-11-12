@@ -22,7 +22,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run setup
+      - run: npm run reset
       - run: npm test
       # npm test formats every file and redraws docs/schema.md. If that changed
       # anything, run npm test on your computer and commit what it changed.

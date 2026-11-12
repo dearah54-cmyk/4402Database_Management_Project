@@ -40,7 +40,7 @@ test('badly named or same-numbered migrations are refused', async () => {
   const db = await emptyDb();
   await assert.rejects(
     migrate(db, await folderWith({ '1_short.sql': 'select 1;' })),
-    /name migrations like/,
+    /name it like/,
   );
   await assert.rejects(
     migrate(db, await folderWith({ '001_one.sql': 'select 1;', '001_two.sql': 'select 2;' })),
@@ -58,14 +58,20 @@ test('a migration edited after it ran is refused', async () => {
   await db.close();
 });
 
-test('sample rows load once, after the migrations, even when a migration has the same file name', async () => {
+test('the sample rows in db/sample load into a new database', async () => {
   const db = await freshDb();
-  await loadSamples(db); // the real files in db/sample
+  await loadSamples(db);
+  await db.close();
+});
+
+test('sample rows load into a new database only, even when a migration has the same file name', async () => {
+  const db = await freshDb();
   const dir = await folderWith({
     '001_sources.sql':
       "insert into source (name, homepage, may_store) values ('Sample', 'https://example.com', false);",
   });
   assert.deepEqual(await loadSamples(db, dir), ['sample/001_sources.sql']);
+  await writeFile(join(dir, '001_sources.sql'), 'select 1;'); // edited after it loaded: no error
   assert.deepEqual(await loadSamples(db, dir), []);
   assert.deepEqual(await db.query("select name from source where name = 'Sample'"), [
     { name: 'Sample' },

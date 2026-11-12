@@ -4,7 +4,7 @@
 
 ```mermaid
 erDiagram
-  source {
+  "source" {
     integer id PK
     text name UK
     text homepage
