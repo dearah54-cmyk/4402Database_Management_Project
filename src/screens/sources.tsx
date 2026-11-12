@@ -51,7 +51,10 @@ sources.post('/', async (c) => {
   } catch (err) {
     const reason = reasonFor(err);
     if (!reason) throw err;
-    return c.html(<SourcesPage rows={await listSources(c.var.db)} draft={fields} error={reason} />, 422);
+    return c.html(
+      <SourcesPage rows={await listSources(c.var.db)} draft={fields} error={reason} />,
+      422,
+    );
   }
   return c.redirect('/sources', 303);
 });
@@ -95,13 +98,22 @@ sources.post('/:id{[0-9]{1,9}}/delete', async (c) => {
       'select id, name, homepage, may_store, attribution from source where id = $1',
       [id],
     );
-    return c.html(<EditPage id={id} fields={source} error="Other records still use this source, so it can't be deleted." />, 422);
+    return c.html(
+      <EditPage
+        id={id}
+        fields={source}
+        error="Other records still use this source, so it can't be deleted."
+      />,
+      422,
+    );
   }
   return c.redirect('/sources', 303);
 });
 
 function listSources(db: Db) {
-  return db.query<Source>('select id, name, homepage, may_store, attribution from source order by name');
+  return db.query<Source>(
+    'select id, name, homepage, may_store, attribution from source order by name',
+  );
 }
 
 /**
@@ -124,10 +136,21 @@ function reasonFor(err: unknown): string | undefined {
   return constraint ? reasons[constraint] : undefined;
 }
 
-function SourcesPage({ rows, draft, error }: { rows: Source[]; draft: SourceFields; error?: string }) {
+function SourcesPage({
+  rows,
+  draft,
+  error,
+}: {
+  rows: Source[];
+  draft: SourceFields;
+  error?: string;
+}) {
   return (
     <Page title="Sources">
-      <p>Where our data comes from. Records from a source we may not store are fetched live and never saved.</p>
+      <p>
+        Where our data comes from. Records from a source we may not store are fetched live and never
+        saved.
+      </p>
       <table>
         <thead>
           <tr>
@@ -163,7 +186,11 @@ function EditPage({ id, fields, error }: { id: number; fields: SourceFields; err
   return (
     <Page title="Edit source">
       <SourceForm action={`/sources/${id}`} fields={fields} error={error} button="Save" />
-      <form method="post" action={`/sources/${id}/delete`} onsubmit="return confirm('Delete this source?')">
+      <form
+        method="post"
+        action={`/sources/${id}/delete`}
+        onsubmit="return confirm('Delete this source?')"
+      >
         <button>Delete source</button>
       </form>
       <p>

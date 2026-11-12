@@ -4,5 +4,5 @@
 
 ## How I checked it
 
-- [ ] `npm test` passes
+- [ ] `npm test` passes, and I committed what it changed
 - [ ] I read the whole diff and can explain every line

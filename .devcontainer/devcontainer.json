@@ -4,5 +4,8 @@
   "postAttachCommand": "npm run dev",
   "portsAttributes": {
     "3000": { "label": "Biz-Radar", "onAutoForward": "openPreview" }
+  },
+  "customizations": {
+    "vscode": { "extensions": ["esbenp.prettier-vscode"] }
   }
 }

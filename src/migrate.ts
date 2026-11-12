@@ -5,24 +5,31 @@
 // inside its own transaction, so a file that fails changes nothing. It notes
 // every file it applies in the schema_migrations table, with a hash of the
 // file's text, so it can tell when a file was edited after it ran.
+//
+// Sample rows in db/sample load the same way, after the migrations, so every
+// database gets each new sample file once.
 
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Db } from './db.ts';
 
 const MIGRATIONS = join(import.meta.dirname, '../db/migrations');
+const SAMPLES = join(import.meta.dirname, '../db/sample');
 const FILE_NAME = /^(\d{3})_[a-z0-9_]+\.sql$/;
 
 /** Applies every migration in dir that has not run yet and returns the names of the files it applied. */
-export async function migrate(db: Db, dir = MIGRATIONS): Promise<string[]> {
+export async function migrate(db: Db, dir = MIGRATIONS, prefix = ''): Promise<string[]> {
   await db.exec(`
     create table if not exists schema_migrations (
       name       text primary key,
       sha256     text not null,
       applied_at timestamptz not null default now()
     )`);
-  const rows = await db.query<{ name: string; sha256: string }>('select name, sha256 from schema_migrations');
+  const rows = await db.query<{ name: string; sha256: string }>(
+    'select name, sha256 from schema_migrations',
+  );
   const alreadyRan = new Map(rows.map((row) => [row.name, row.sha256]));
 
   const files = (await readdir(dir)).filter((file) => file.endsWith('.sql')).sort();
@@ -32,32 +39,45 @@ export async function migrate(db: Db, dir = MIGRATIONS): Promise<string[]> {
     if (!number) throw new Error(`${file}: name migrations like 002_businesses.sql`);
     const other = fileByNumber.get(number);
     if (other) {
-      throw new Error(`${other} and ${file} are both numbered ${number}. Give yours the next free number, then run npm run reset.`);
+      throw new Error(
+        `${other} and ${file} are both numbered ${number}. Give yours the next free number, then run npm run reset.`,
+      );
     }
     fileByNumber.set(number, file);
   }
 
   const applied: string[] = [];
   for (const file of files) {
+    const name = prefix + file;
     const sql = await readFile(join(dir, file), 'utf8');
     const sha256 = createHash('sha256').update(sql.replaceAll('\r\n', '\n')).digest('hex');
-    const ranBefore = alreadyRan.get(file);
+    const ranBefore = alreadyRan.get(name);
     if (ranBefore === sha256) continue;
     if (ranBefore) {
       throw new Error(
-        `${file} changed after it ran. If it isn't merged yet (yours, or one from a pull request you tried), run npm run reset. ` +
-          'If it is merged, undo the edit and make the change in a new migration.',
+        `${name} changed after it ran. If it isn't merged yet (yours, or one from a pull request you tried), run npm run reset. ` +
+          'If it is merged, undo the edit and make the change in a new numbered file.',
       );
     }
     try {
       await db.transaction(async (tx) => {
         await tx.exec(sql);
-        await tx.query('insert into schema_migrations (name, sha256) values ($1, $2)', [file, sha256]);
+        await tx.query('insert into schema_migrations (name, sha256) values ($1, $2)', [
+          name,
+          sha256,
+        ]);
       });
     } catch (err) {
-      throw new Error(`${file} failed, so none of it was applied: ${(err as Error).message}`, { cause: err });
+      throw new Error(`${name} failed, so none of it was applied: ${(err as Error).message}`, {
+        cause: err,
+      });
     }
-    applied.push(file);
+    applied.push(name);
   }
   return applied;
+}
+
+/** Loads each sample file in db/sample that hasn't loaded yet. Run it after migrate. */
+export function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
+  return existsSync(dir) ? migrate(db, dir, 'sample/') : Promise.resolve([]);
 }

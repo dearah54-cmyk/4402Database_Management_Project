@@ -3,7 +3,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { migrate } from '../src/migrate.ts';
+import { loadSamples, migrate } from '../src/migrate.ts';
 import { emptyDb, freshDb } from './helpers.ts';
 
 /** Writes migration files into a new temporary folder and returns its path. */
@@ -38,7 +38,10 @@ test('a failing migration leaves nothing behind', async () => {
 
 test('badly named or same-numbered migrations are refused', async () => {
   const db = await emptyDb();
-  await assert.rejects(migrate(db, await folderWith({ '1_short.sql': 'select 1;' })), /name migrations like/);
+  await assert.rejects(
+    migrate(db, await folderWith({ '1_short.sql': 'select 1;' })),
+    /name migrations like/,
+  );
   await assert.rejects(
     migrate(db, await folderWith({ '001_one.sql': 'select 1;', '001_two.sql': 'select 2;' })),
     /001_one\.sql and 001_two\.sql are both numbered 001/,
@@ -52,5 +55,20 @@ test('a migration edited after it ran is refused', async () => {
   await migrate(db, dir);
   await writeFile(join(dir, '001_one.sql'), 'create table a (x int, y int);');
   await assert.rejects(migrate(db, dir), /changed after it ran/);
+  await db.close();
+});
+
+test('sample rows load once, after the migrations, even when a migration has the same file name', async () => {
+  const db = await freshDb();
+  await loadSamples(db); // the real files in db/sample
+  const dir = await folderWith({
+    '001_sources.sql':
+      "insert into source (name, homepage, may_store) values ('Sample', 'https://example.com', false);",
+  });
+  assert.deepEqual(await loadSamples(db, dir), ['sample/001_sources.sql']);
+  assert.deepEqual(await loadSamples(db, dir), []);
+  assert.deepEqual(await db.query("select name from source where name = 'Sample'"), [
+    { name: 'Sample' },
+  ]);
   await db.close();
 });

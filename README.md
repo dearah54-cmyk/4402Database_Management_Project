@@ -18,11 +18,11 @@ npm run dev
 
 Then open http://localhost:3000.
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Installs, updates the database, serves the site, restarts when you save |
-| `npm test` | Checks the types, then runs every test |
-| `npm run reset` | Wipes your local database and builds it again |
+| Command         | What it does                                                                    |
+| --------------- | ------------------------------------------------------------------------------- |
+| `npm run dev`   | Installs, updates the database, serves the site, restarts when you save         |
+| `npm test`      | Formats your files, redraws the database diagram, checks types, runs every test |
+| `npm run reset` | Wipes your local database and builds it again                                   |
 
 ## How it fits together
 
@@ -33,10 +33,13 @@ flowchart LR
   Q --> P[("PGlite<br/>data/pglite")]
   Q -.->|if DATABASE_URL is set| G[("PostgreSQL 18")]
   M["Migrations<br/>db/migrations/"] -->|applied when the app starts| P
+  D["Sample rows<br/>db/sample/"] -->|loaded once| P
 ```
 
 ```text
 db/migrations/   the schema: one numbered SQL file per change
+db/sample/       sample rows every database loads once
+docs/schema.md   the database diagram, drawn by npm test
 src/screens/     one file per screen; copy sources.tsx
 src/db.ts        query(), the same on PGlite and PostgreSQL
 src/app.tsx      where every screen is mounted

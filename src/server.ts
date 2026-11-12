@@ -1,19 +1,22 @@
-// npm run dev: brings the database up to date, then serves the website on http://localhost:3000.
+// npm run dev: brings the database up to date, loads new sample rows, then serves the website on http://localhost:3000.
 
 import { serve } from '@hono/node-server';
 import { createApp } from './app.tsx';
 import { openDb } from './db.ts';
-import { migrate } from './migrate.ts';
+import { loadSamples, migrate } from './migrate.ts';
 
 const db = await openDb();
 await migrate(db);
+await loadSamples(db);
 
 const port = Number(process.env.PORT ?? 3000);
 // 127.0.0.1: only this computer can open the site, not others on the same Wi-Fi.
 serve({ fetch: createApp(db).fetch, port, hostname: '127.0.0.1' }, () => {
   console.log(`Biz-Radar is running at http://localhost:${port}`);
 }).on('error', (err) => {
-  console.error(`Could not start on port ${port}: another program is using it (${err.message}). Stop that program, or set PORT to a free port such as 3001.`);
+  console.error(
+    `Could not start on port ${port}: another program is using it (${err.message}). Stop that program, or set PORT to a free port such as 3001.`,
+  );
   process.exit(1);
 });
 

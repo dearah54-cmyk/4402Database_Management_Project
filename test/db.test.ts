@@ -13,7 +13,9 @@ test('PGlite and PostgreSQL return the same JavaScript values', async () => {
   );
   assert.deepEqual(row, { n: 1, day: '2026-12-01', span: '3 days', price: '1.50', yes: true });
   // A JavaScript Date sent as a parameter is read in UTC on both, whatever the computer's time zone.
-  const [lists] = await db.query("select array[date '2026-12-01'] as days, array[2::bigint] as ns, array[interval '3 days'] as spans");
+  const [lists] = await db.query(
+    "select array[date '2026-12-01'] as days, array[2::bigint] as ns, array[interval '3 days'] as spans",
+  );
   assert.deepEqual(lists, { days: ['2026-12-01'], ns: [2], spans: ['3 days'] });
   const [sent] = await db.query('select $1::date as day', [new Date('2026-12-01T00:00:00Z')]);
   assert.deepEqual(sent, { day: '2026-12-01' });
@@ -22,7 +24,7 @@ test('PGlite and PostgreSQL return the same JavaScript values', async () => {
 
 test('a refused row names the rule it broke, on both drivers', async () => {
   const db = await emptyDb();
-  await db.exec('create table lead (stage text not null check (stage <> \'\'))');
+  await db.exec("create table lead (stage text not null check (stage <> ''))");
   const refusal = (sql: string) => db.query(sql).then(() => undefined, brokenConstraint);
   assert.equal(await refusal("insert into lead values ('')"), 'lead_stage_check');
   assert.equal(await refusal('insert into lead values (null)'), 'lead_stage_not_null');

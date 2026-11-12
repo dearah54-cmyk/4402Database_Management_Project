@@ -12,7 +12,7 @@ flowchart LR
 1. `git switch main`, `git pull`, then `git switch -c lane2-business`
 2. Push and open a **draft** pull request early, so the group sees your progress.
 3. Keep it under about 300 changed lines. Several small ones beat one big one.
-4. Mark it ready. One teammate approves it, and CI must be green.
+4. Run `npm test` and commit what it changes: it formats your files and redraws `docs/schema.md`. Then mark it ready. One teammate approves it, and CI must be green.
 5. Bring `main` in (`git merge main`), push, wait for green, then press **Squash and merge**.
 6. Start the next piece on a new branch from `main`.
 
@@ -31,7 +31,8 @@ Stuck for more than a day? Say so in the group chat.
 - Edited your own migration before it merged? Run `npm run reset`.
 - Same number as a teammate's? Whoever merges second renumbers theirs and runs `npm run reset`.
 - Put the rules in the database: `not null`, `unique`, `check`, foreign keys. Screens show its reason for refusing a row.
-- Migrations hold the schema and short fixed lists. Imported and sample rows load from scripts.
+- Explain a column with `comment on column`. The [database diagram](docs/schema.md) shows it.
+- Migrations hold the schema and short fixed lists. Sample rows go in `db/sample/`, numbered like migrations, and every database loads each new file once. Imported rows load from scripts.
 - Need an extension such as `citext`? Add it to the `extensions` list in `src/db.ts` too.
 
 SQL style: lowercase, `snake_case`, singular table names, and `id integer generated always as identity primary key`. Call it `account`, not `user` (a reserved word). Use `timestamptz` for moments and `date` for days, passed as text such as `'2026-12-01'`.
@@ -46,6 +47,10 @@ Copy `src/screens/sources.tsx` and `test/sources.test.ts`, mount the screen in `
 2. Try it: `git fetch`, `git switch <their-branch>`, `npm run dev`.
 3. Back on `main`, run `npm run reset` to drop their migrations.
 4. Approve it, or say exactly what to fix.
+
+## Editor
+
+VS Code formats each file when you save. Install the Prettier extension it suggests.
 
 ## AI tools
 

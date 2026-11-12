@@ -11,6 +11,7 @@
     "dev": "tsx watch src/server.ts",
     "setup": "tsx src/setup.ts",
     "reset": "tsx src/setup.ts --reset",
+    "pretest": "tsx src/schema.ts --write && prettier --write --log-level warn .",
     "test": "tsc && tsx --test --test-concurrency=1 \"test/**/*.test.ts\""
   },
   "dependencies": {
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
+    "prettier": "^3.10.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },

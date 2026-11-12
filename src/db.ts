@@ -35,7 +35,9 @@ type TypeId = Parameters<typeof pg.types.getTypeParser>[0];
 const textArray = pg.types.getTypeParser(1009 as TypeId);
 pg.types.setTypeParser(1182 as TypeId, textArray);
 pg.types.setTypeParser(1187 as TypeId, textArray);
-pg.types.setTypeParser(1016 as TypeId, (text) => textArray(text).map((x: string | null) => (x === null ? null : Number(x))));
+pg.types.setTypeParser(1016 as TypeId, (text) =>
+  textArray(text).map((x: string | null) => (x === null ? null : Number(x))),
+);
 
 export interface Queryable {
   /** Runs one SQL statement. Pass values as $1, $2 … in params, never by gluing strings together. */
@@ -108,7 +110,9 @@ async function lock(lockFile: string) {
   } catch {
     const pid = Number(await readFile(lockFile, 'utf8'));
     if (pid > 0 && isRunning(pid)) {
-      throw new Error(`The database is open in another program (process ${pid}), probably npm run dev. Stop it, then try again. If nothing is running, delete data/pglite.lock.`);
+      throw new Error(
+        `The database is open in another program (process ${pid}), probably npm run dev. Stop it, then try again. If nothing is running, delete data/pglite.lock.`,
+      );
     }
     // The program that wrote it crashed without closing the database. (Two
     // programs taking over the same stale lock at the same instant could both
@@ -132,7 +136,8 @@ async function openPostgres(connectionString: string): Promise<Db> {
   // the next query opens a new one. Without this listener Node would crash instead.
   pool.on('error', (err) => console.error('PostgreSQL closed an idle connection:', err.message));
   const wrap = (q: pg.Pool | pg.PoolClient): Queryable => ({
-    query: async <Row>(sql: string, params?: unknown[]) => (await q.query(sql, params)).rows as Row[],
+    query: async <Row>(sql: string, params?: unknown[]) =>
+      (await q.query(sql, params)).rows as Row[],
     exec: async (sql: string) => {
       await q.query(sql);
     },

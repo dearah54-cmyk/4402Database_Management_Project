@@ -9,7 +9,11 @@ after(() => db.close());
 
 /** Sends a form the way a browser does when you press its button, from one of our own pages. */
 function submit(path: string, fields: Record<string, string>, origin = 'http://localhost') {
-  return app.request(path, { method: 'POST', body: new URLSearchParams(fields), headers: { origin } });
+  return app.request(path, {
+    method: 'POST',
+    body: new URLSearchParams(fields),
+    headers: { origin },
+  });
 }
 
 test('the list shows the two parish datasets', async () => {
@@ -26,7 +30,11 @@ test('add, change and delete a source', async () => {
   );
   assert.equal(added.may_store, false, 'an unticked box means false');
 
-  res = await submit(`/sources/${added.id}`, { name: 'Renamed source', homepage: 'https://example.com', may_store: 'on' });
+  res = await submit(`/sources/${added.id}`, {
+    name: 'Renamed source',
+    homepage: 'https://example.com',
+    may_store: 'on',
+  });
   assert.equal(res.status, 303);
   const [changed] = await db.query('select name, may_store from source where id = $1', [added.id]);
   assert.deepEqual(changed, { name: 'Renamed source', may_store: true });
@@ -37,7 +45,10 @@ test('add, change and delete a source', async () => {
 });
 
 test('the database refuses a bad source, and the form says why', async () => {
-  const badHomepage = await submit('/sources', { name: 'Bad homepage', homepage: 'ftp://example.com' });
+  const badHomepage = await submit('/sources', {
+    name: 'Bad homepage',
+    homepage: 'ftp://example.com',
+  });
   assert.equal(badHomepage.status, 422);
   assert.match(await badHomepage.text(), /must start with http/);
 
@@ -65,7 +76,11 @@ test('a source that does not exist is a 404', async () => {
 });
 
 test('a form posted from another website is refused', async () => {
-  const res = await submit('/sources', { name: 'Forged', homepage: 'https://example.com' }, 'https://evil.example');
+  const res = await submit(
+    '/sources',
+    { name: 'Forged', homepage: 'https://example.com' },
+    'https://evil.example',
+  );
   assert.equal(res.status, 403);
   assert.deepEqual(await db.query("select id from source where name = 'Forged'"), []);
 });
