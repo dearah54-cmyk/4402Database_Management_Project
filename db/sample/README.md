@@ -13,14 +13,12 @@ flowchart LR
 
 ## What is here
 
-| File                | Rows  | From          | How picked                                                                                                                                             |
-| ------------------- | ----- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `businesses.csv`    | 2,000 | Business      | All 463 rows with a phone or website, plus every 8th of the other 13,715 rows (1,537), in `address_id` order. Sorted by `address_id`.                  |
-| `registrations.csv` | 2,000 | Registrations | The first 1,600 (by `taccount`) of the 2,939 rows that match a chosen business, plus every 198th of the other 79,282 rows (400). Sorted by `taccount`. |
+| File                | Rows  | From          | How picked                                                                                                                                                  |
+| ------------------- | ----- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `businesses.csv`    | 2,000 | Business      | All 463 rows with a phone or website, plus 1,537 of the other 13,715, evenly spaced in `address_id` order. Sorted by `address_id`.                          |
+| `registrations.csv` | 2,000 | Registrations | 1,600 of the 3,007 rows that match a chosen business, plus 400 of the 77,875 that match none, both evenly spaced in `taccount` order. Sorted by `taccount`. |
 
-Every 8th or 198th row starts with the first row of the rest. The sample leans toward the parish: 147 of its 2,000 Registrations rows (7%) are outside it, against 35% in the full data. It has 904 open and 1,096 closed rows. 1,059 of the 2,000 businesses find a row in the Registrations sample.
-
-Both picks stop at 2,000, so the end of each order is left out: the other businesses with `address_id` 205,681 and up (1,426) are never picked, and the 1,339 matches dropped are the newest accounts. Only 79 Registrations rows (4%) opened in 2020 or later, against 19% in the full data.
+The sample leans toward the parish: 160 of its 2,000 Registrations rows (8%) are outside it, against 35% in the full data. It has 996 open and 1,004 closed rows. 987 of the 2,000 businesses find a row in the Registrations sample.
 
 ## Columns
 
@@ -80,11 +78,11 @@ Filled is the share of all rows, not only the sample. Keep? is a suggestion for 
 ## Traps
 
 - **`address_id` in Registrations is not an address id.** It holds one letter (M 37,790, L 23,149, I 16,064, Q 3,854, H 19, A 4, S 1, O 1). No Registrations row shares a value with Business `address_id`.
-- **The real join is `tfilingstatus`.** 38,800 rows have it; 38,347 are numbers and 453 are filing numbers such as `N-25238`. 21,473 Registrations rows hold an id found in Business, and 10,593 of the 14,178 Business rows find at least one. On those pairs the ZIP agrees 18,211 times and the street text is the same 6,076 times.
-- **An address id is a building, not a business.** 14,516 of the 21,473 pairs have a `tname` that differs from the Business name: `GILLEYS GALLERY & FRAMING LLC` and `BRIDAL BOUTIQUE OF BR INC` are both open at 8750 FLORIDA BLVD. The same business is written differently: Registrations has `STATE LUMBER & SUPPLY CO INC` at `2646 HIGHLAND ROAD` where Business has `2646 HIGHLAND RD`, and `COCREHAM BRICK & STONE INC` at `2214 BEAUMONT DRIVE` ZIP 70809 where Business has `2214 BEAUMONT DR` ZIP 70806.
+- **The real join is `tfilingstatus`.** 38,800 rows have it; 38,347 are numbers and 453 are filing numbers such as `N-25238`. 21,473 Registrations rows hold an id found in Business, and 10,593 of the 14,178 Business rows find at least one. On those pairs the ZIP agrees 18,211 times and the street is the same text 6,076 times (ignoring case and extra spaces).
+- **An address id is a building, not a business.** 14,516 of the 21,473 pairs have a `tname` that differs from the Business name (ignoring case and extra spaces): `GILLEYS GALLERY & FRAMING LLC` and `BRIDAL BOUTIQUE OF BR INC` are both open at 8750 FLORIDA BLVD. The same business is written differently: Registrations has `STATE LUMBER & SUPPLY CO INC` at `2646 HIGHLAND ROAD` where Business has `2646 HIGHLAND RD`, and `COCREHAM BRICK & STONE INC` at `2214 BEAUMONT DRIVE` ZIP 70809 where Business has `2214 BEAUMONT DR` ZIP 70806.
 - **Many rows are not in the parish.** 27,946 of 80,882 are coded "Outside EBR Parish" (10,021) or "Outside Louisiana" (17,925). 10,917 of them have a Louisiana street address, so the state alone does not tell you.
 - **Thin columns.** `tquickopen` is `True` on 2 rows. Phone is on 425 Business rows and website on 343 (463 have either).
-- **One value can span three lines.** `geolocation` has line breaks inside its quotes on all 79,818 filled rows, so `registrations.csv` has 5,968 lines for 2,000 rows.
+- **One value can span three lines.** `geolocation` has line breaks inside its quotes on all 79,818 filled rows, so `registrations.csv` has 5,950 lines for 2,000 rows.
 
 ## Decide
 
@@ -97,7 +95,7 @@ Filled is the share of all rows, not only the sample. Keep? is a suggestion for 
 
 ## How these files were made
 
-On 2026-11-14, from `https://data.brla.gov/resource/xw6s-bcqm.csv` (offsets 0 and 50000) and `https://data.brla.gov/resource/nx5f-3fxd.csv` (offset 0), each with `$limit=50000&$order=:id`. Row counts matched `$select=count(*)` (80,882 and 14,178). Rows are copied as the API gave them, with its field names as the header. The rules are in the first table.
+On 2026-11-14, from `https://data.brla.gov/resource/xw6s-bcqm.csv` (offsets 0 and 50000) and `https://data.brla.gov/resource/nx5f-3fxd.csv` (offset 0), each with `$limit=50000&$order=:id`. Row counts matched `$select=count(*)` (80,882 and 14,178). Rows are copied as the API gave them, with its field names as the header. The rules are in the first table; evenly spaced means row `floor(i × n ÷ m)` of the `n` sorted rows, for `i` from 0 to `m − 1`.
 
 `.sql` files in this folder load into a new database by themselves; these `.csv` files wait for the importer.
 
