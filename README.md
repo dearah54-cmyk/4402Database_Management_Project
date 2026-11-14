@@ -24,6 +24,17 @@ Then open http://127.0.0.1:3000. Sign in as any of the five sample people to try
 | `npm test`      | Formats your files, redraws the database diagram, checks types, runs every test          |
 | `npm run reset` | Wipes your local database and builds it again                                            |
 
+## Your lane
+
+| Lane             | Start here                                 |
+| ---------------- | ------------------------------------------ |
+| 2 Database       | [docs/er/README.md](docs/er/README.md)     |
+| 3 Data           | [db/sample/README.md](db/sample/README.md) |
+| 4 Screens        | [docs/screens.md](docs/screens.md)         |
+| 5 API and report | [docs/report.md](docs/report.md)           |
+
+Each file has **Decide** items. Settle them with the group, then [hand in your change](CONTRIBUTING.md#new-to-git).
+
 ## How it fits together
 
 ```mermaid

@@ -25,8 +25,6 @@ flowchart LR
 - A screen for one role starts with `only('seller')`.
 - Private rows go through `asUser()`.
 
-The last two arrive with the `sign-in` pull request.
-
 ## Decide
 
 - [ ] Is the public search its own screen, and who builds it?

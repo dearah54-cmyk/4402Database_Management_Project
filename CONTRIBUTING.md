@@ -1,5 +1,14 @@
 # How we work
 
+## New to git?
+
+Two ways to hand in a change without typing git commands:
+
+- **Ask your coding agent to hand it in.** [AGENTS.md](AGENTS.md) tells it how. It gives you a link; you write the description.
+- **In the browser**, for Markdown and CSV files: open the file on GitHub and click the pencil (**Edit file**). Make your change, click **Commit changes...**, pick the option to create a new branch, click **Propose changes**, then **Create pull request**.
+
+## With git
+
 ```mermaid
 flowchart LR
   A["New branch<br/>from main"] --> B["Draft pull request"]
