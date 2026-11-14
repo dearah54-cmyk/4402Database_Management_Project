@@ -46,6 +46,9 @@ export interface Queryable {
   exec(sql: string): Promise<void>;
 }
 
+/** What every route can read from its context: c.var.db is the database. */
+export type AppEnv = { Variables: { db: Db } };
+
 export interface Db extends Queryable {
   /**
    * Runs fn between BEGIN and COMMIT. If fn throws, every change it made is rolled back.

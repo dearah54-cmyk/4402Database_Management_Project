@@ -9,10 +9,11 @@ import { test } from 'node:test';
 test('npm run dev starts the site', { timeout: 120_000 }, async () => {
   const folder = await mkdtemp(path.join(tmpdir(), 'bizradar-dev-'));
   const windows = process.platform === 'win32';
-  const child = spawn('npm', ['run', 'dev'], {
-    // PORT=0 picks any free port. A plain folder path as DATABASE_URL gives this run its own PGlite.
-    env: { ...process.env, PORT: '0', DATABASE_URL: folder },
-    shell: windows, // npm is npm.cmd on Windows
+  const child = spawn('npm run dev', {
+    // PORT=0 picks any free port. A plain path as DATABASE_URL gives this run its own PGlite.
+    // The path is inside folder, so the lock file PGlite writes next to it is removed with folder.
+    env: { ...process.env, PORT: '0', DATABASE_URL: path.join(folder, 'db') },
+    shell: true, // a shell finds npm.cmd on Windows
     detached: !windows, // its own process group, so we can stop npm, tsx watch and the server together
   });
   let output = '';
@@ -44,7 +45,11 @@ test('npm run dev starts the site', { timeout: 120_000 }, async () => {
     clearTimeout(timer);
     child.removeAllListeners('exit');
     if (windows) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']);
-    else process.kill(-child.pid!, 'SIGKILL');
+    else {
+      try {
+        process.kill(-child.pid!, 'SIGKILL');
+      } catch {} // already gone when npm run dev stopped by itself
+    }
     // The server may still be letting go of its files for a moment.
     await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }

@@ -4,17 +4,18 @@
 
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { Hono } from 'hono';
 import { menu } from './page.tsx';
 
 export type Screen = { path: string; title?: string; app: Hono<any> };
 
-const screensDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'screens');
+const screensDir = path.join(import.meta.dirname, 'screens');
 
 /** Loads every screen file in dir, sorted by file name. Anything wrong is an error that names the file. */
 export async function loadScreens(dir = screensDir): Promise<Screen[]> {
-  const files = (await readdir(dir)).sort();
+  // Hidden files, such as the Mac's .DS_Store or an editor's swap file, are not screens.
+  const files = (await readdir(dir)).filter((file) => !file.startsWith('.')).sort();
   const loaded: Screen[] = [];
   for (const file of files) {
     const match = /^([a-z0-9-]+)\.tsx?$/.exec(file);

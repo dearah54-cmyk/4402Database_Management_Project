@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { loadScreens } from '../src/screens.ts';
+
+const root = await mkdtemp(path.join(tmpdir(), 'bizradar-screens-'));
+// Without this, Node reads the files as CommonJS and loads a second copy of hono.
+await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
+after(() => rm(root, { recursive: true, force: true }));
 
 /** A folder holding the given screen files. */
 async function folderWith(files: Record<string, string>) {
-  const parent = await mkdtemp(path.join(tmpdir(), 'bizradar-screens-'));
-  // Without this, Node reads the files as CommonJS and loads a second copy of hono.
-  await writeFile(path.join(parent, 'package.json'), '{"type":"module"}');
-  const dir = path.join(parent, 'screens');
-  await mkdir(dir);
+  const dir = await mkdtemp(path.join(root, 'screens-'));
   for (const [name, text] of Object.entries(files)) await writeFile(path.join(dir, name), text);
   return dir;
 }
@@ -50,4 +51,12 @@ test('loading another folder leaves the menu alone', async () => {
   const before = menu.length;
   await loadScreens(await folderWith({ 'extra.ts': `export const title = 'Extra';\n${app}` }));
   assert.equal(menu.length, before);
+});
+
+test('hidden files, like the Mac .DS_Store, are not screens', async () => {
+  const dir = await folderWith({ '.DS_Store': 'x', 'api.ts': app });
+  assert.deepEqual(
+    (await loadScreens(dir)).map((s) => s.path),
+    ['/api'],
+  );
 });

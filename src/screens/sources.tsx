@@ -16,8 +16,7 @@
 // shows the form again with the reason in plain English.
 
 import { Hono, type Context } from 'hono';
-import type { AppEnv } from '../app.tsx';
-import { brokenConstraint } from '../db.ts';
+import { brokenConstraint, type AppEnv } from '../db.ts';
 import { Pager, SearchBox, paging } from '../list.tsx';
 import { Page } from '../page.tsx';
 

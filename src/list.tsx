@@ -6,9 +6,10 @@ import type { Context } from 'hono';
 
 /** Reads ?q= (the search text) and ?page= (a whole number from 1; anything else is page 1). */
 export function paging(c: Context, size = 50) {
-  const q = (c.req.query('q') ?? '').trim();
+  // PostgreSQL refuses a NUL character in text, so drop it.
+  const q = (c.req.query('q') ?? '').replaceAll('\0', '').trim();
   const n = Number(c.req.query('page'));
-  const page = Number.isInteger(n) && n >= 1 ? n : 1;
+  const page = Number.isSafeInteger(n) && n >= 1 ? n : 1;
   return { q, page, size, offset: (page - 1) * size };
 }
 

@@ -4,12 +4,9 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
-import type { Db } from './db.ts';
+import type { AppEnv, Db } from './db.ts';
 import { Page } from './page.tsx';
 import { screens } from './screens.ts';
-
-/** What every route can read from its context: c.var.db is the database. */
-export type AppEnv = { Variables: { db: Db } };
 
 export function createApp(db: Db) {
   const app = new Hono<AppEnv>();

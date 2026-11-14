@@ -1,4 +1,4 @@
-/* One small stylesheet for every screen. It styles plain HTML elements, so screens need no classes except .error. */
+/* One small stylesheet for every screen. It styles plain HTML elements, plus the search box and pager from src/list.tsx. Screens need no classes except .error. */
 
 body {
   margin: 0;

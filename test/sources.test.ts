@@ -111,4 +111,6 @@ test('the search box filters, and a wild page number is page 1', async () => {
   const wild = await (await app.request('/sources?page=abc')).text();
   assert.match(wild, /Businesses Registered/);
   assert.equal((await app.request('/sources?page=-3')).status, 200);
+  assert.equal((await app.request('/sources?page=1e20')).status, 200);
+  assert.equal((await app.request('/sources?q=%00')).status, 200);
 });
