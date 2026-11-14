@@ -68,3 +68,12 @@ button {
   color: #b00020;
   font-weight: 600;
 }
+
+.search {
+  grid-template-columns: 1fr auto;
+  max-width: 28rem;
+}
+.pager {
+  display: flex;
+  gap: 1.5rem;
+}

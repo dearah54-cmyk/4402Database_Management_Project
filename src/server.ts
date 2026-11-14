@@ -12,8 +12,9 @@ await loadSamples(db);
 
 const port = Number(process.env.PORT ?? 3000);
 // 127.0.0.1: only this computer can open the site, not others on the same Wi-Fi.
-serve({ fetch: createApp(db).fetch, port, hostname: '127.0.0.1' }, () => {
-  console.log(`Biz-Radar is running at http://127.0.0.1:${port}`);
+serve({ fetch: createApp(db).fetch, port, hostname: '127.0.0.1' }, (address) => {
+  // address.port is the port really bound: it differs from port when PORT=0.
+  console.log(`Biz-Radar is running at http://127.0.0.1:${address.port}`);
 }).on('error', (err) => {
   console.error(
     `Could not start on port ${port}: another program is using it (${err.message}). Stop that program, or set PORT to a free port such as 3001.`,

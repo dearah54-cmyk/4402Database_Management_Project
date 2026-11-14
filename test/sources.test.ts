@@ -84,3 +84,31 @@ test('a form posted from another website is refused', async () => {
   assert.equal(res.status, 403);
   assert.deepEqual(await db.query("select id from source where name = 'Forged'"), []);
 });
+
+test('a long list shows 50 a page, and Next and Previous keep the search', async () => {
+  await db.exec(
+    "insert into source (name, homepage, may_store) select 'Bulk ' || lpad(n::text, 3, '0'), 'https://example.com', false from generate_series(1, 60) n",
+  );
+  const first = await (await app.request('/sources?q=bulk')).text();
+  assert.match(first, /Bulk 001/);
+  assert.doesNotMatch(first, /Bulk 051/);
+  assert.match(first, /href="\?q=bulk&amp;page=2">Next/);
+  assert.doesNotMatch(first, />Previous</);
+
+  const second = await (await app.request('/sources?q=bulk&page=2')).text();
+  assert.match(second, /Bulk 051/);
+  assert.doesNotMatch(second, /Bulk 050/);
+  assert.doesNotMatch(second, />Next</);
+  assert.match(second, /href="\?q=bulk&amp;page=1">Previous/);
+  await db.exec("delete from source where name like 'Bulk %'");
+});
+
+test('the search box filters, and a wild page number is page 1', async () => {
+  const found = await (await app.request('/sources?q=BUSINESS')).text();
+  assert.match(found, /Businesses Registered with EBR Parish/);
+  const none = await (await app.request('/sources?q=zzzz')).text();
+  assert.doesNotMatch(none, /Businesses Registered/);
+  const wild = await (await app.request('/sources?page=abc')).text();
+  assert.match(wild, /Businesses Registered/);
+  assert.equal((await app.request('/sources?page=-3')).status, 200);
+});

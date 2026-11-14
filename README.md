@@ -2,7 +2,7 @@
 
 Every business in East Baton Rouge Parish, in one searchable database. Our CSC 4402 group project.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/dearah54-cmyk/4402Database_Management_Project)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/dearah54-cmyk/4402Database_Management_Project?quickstart=1)
 
 ## Run it
 
@@ -40,9 +40,8 @@ flowchart LR
 db/migrations/   the schema: one numbered SQL file per change
 db/sample/       sample rows a new database loads (tests don't)
 docs/schema.md   the database diagram, drawn by npm test
-src/screens/     one file per screen; copy sources.tsx
+src/screens/     one file per screen; it mounts itself; copy sources.tsx
 src/db.ts        query(), the same on PGlite and PostgreSQL
-src/app.tsx      where every screen is mounted
 test/            what npm test runs
 ```
 

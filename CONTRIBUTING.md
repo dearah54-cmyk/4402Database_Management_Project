@@ -42,7 +42,7 @@ SQL style: lowercase, `snake_case`, singular table names, and `id integer genera
 
 ## Add a screen
 
-Copy `src/screens/sources.tsx` and `test/sources.test.ts`, mount the screen in `src/app.tsx`, and link it in `src/page.tsx`.
+One step: copy `src/screens/sources.tsx` to a new file such as `businesses.tsx`. Its file name is its address (`/businesses`), and its `title` is its menu link. Nothing else to edit. It also shows a search box and pages for long lists. Copy `test/sources.test.ts` to test it.
 
 ## Review a pull request
 

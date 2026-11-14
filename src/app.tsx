@@ -1,4 +1,4 @@
-// The website. Every screen is mounted here.
+// The website. Every file in src/screens/ is mounted here by its file name.
 
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
@@ -6,7 +6,7 @@ import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import type { Db } from './db.ts';
 import { Page } from './page.tsx';
-import { sources } from './screens/sources.tsx';
+import { screens } from './screens.ts';
 
 /** What every route can read from its context: c.var.db is the database. */
 export type AppEnv = { Variables: { db: Db } };
@@ -22,7 +22,7 @@ export function createApp(db: Db) {
   app.use('/style.css', serveStatic({ path: './public/style.css' }));
 
   app.get('/', (c) => c.redirect('/sources'));
-  app.route('/sources', sources);
+  for (const screen of screens) app.route(screen.path, screen.app);
 
   app.onError((err, c) => {
     // Errors that carry their own status, such as csrf()'s 403, keep it.

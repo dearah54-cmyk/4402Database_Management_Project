@@ -1,6 +1,9 @@
 // Sources: where our data comes from. The curator keeps this list.
 //
-// This screen is the worked example. Copy its shape for every new screen:
+// This screen is the worked example. To add a screen, copy this file to a new one in
+// src/screens/. Nothing else needs editing: the file name is the address (businesses.tsx
+// is /businesses), `export const title` is the menu link (leave it out for no link),
+// and `export default` is the Hono app. Copy its shape:
 //   GET  /sources             the list, with a form to add a source
 //   POST /sources             add one
 //   GET  /sources/:id         a form to change one
@@ -12,9 +15,10 @@
 // db/migrations/001_sources.sql. When the database refuses a row, the screen
 // shows the form again with the reason in plain English.
 
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../app.tsx';
-import { brokenConstraint, type Db } from '../db.ts';
+import { brokenConstraint } from '../db.ts';
+import { Pager, SearchBox, paging } from '../list.tsx';
 import { Page } from '../page.tsx';
 
 type Source = {
@@ -35,10 +39,13 @@ const reasons: Record<string, string> = {
   source_homepage_check: 'Homepage must start with http:// or https://.',
 };
 
-export const sources = new Hono<AppEnv>();
+export const title = 'Sources';
+
+const sources = new Hono<AppEnv>();
+export default sources;
 
 sources.get('/', async (c) => {
-  return c.html(<SourcesPage rows={await listSources(c.var.db)} draft={blank} />);
+  return c.html(await listPage(c, blank));
 });
 
 sources.post('/', async (c) => {
@@ -51,10 +58,7 @@ sources.post('/', async (c) => {
   } catch (err) {
     const reason = reasonFor(err);
     if (!reason) throw err;
-    return c.html(
-      <SourcesPage rows={await listSources(c.var.db)} draft={fields} error={reason} />,
-      422,
-    );
+    return c.html(await listPage(c, fields, reason), 422);
   }
   return c.redirect('/sources', 303);
 });
@@ -110,9 +114,29 @@ sources.post('/:id{[0-9]{1,9}}/delete', async (c) => {
   return c.redirect('/sources', 303);
 });
 
-function listSources(db: Db) {
-  return db.query<Source>(
-    'select id, name, homepage, may_store, attribution from source order by name',
+/** One page of the list, filtered by ?q=. */
+async function listPage(c: Context<AppEnv>, draft: SourceFields, error?: string) {
+  const { q, page, size, offset } = paging(c);
+  // % and _ typed into the search box act as wildcards. That is fine for a search box.
+  // Asking for size + 1 rows tells us whether a next page exists, without counting.
+  // Offset gets slow far into a very long list. Then switch to "where name > the last
+  // name on the page", which continues after the last row's sort key.
+  const found = await c.var.db.query<Source>(
+    `select id, name, homepage, may_store, attribution from source
+     where name ilike '%' || $1 || '%'
+     order by name
+     limit $2 offset $3`,
+    [q, size + 1, offset],
+  );
+  return (
+    <SourcesPage
+      rows={found.slice(0, size)}
+      more={found.length > size}
+      q={q}
+      page={page}
+      draft={draft}
+      error={error}
+    />
   );
 }
 
@@ -138,10 +162,16 @@ function reasonFor(err: unknown): string | undefined {
 
 function SourcesPage({
   rows,
+  more,
+  q,
+  page,
   draft,
   error,
 }: {
   rows: Source[];
+  more: boolean;
+  q: string;
+  page: number;
   draft: SourceFields;
   error?: string;
 }) {
@@ -151,6 +181,7 @@ function SourcesPage({
         Where our data comes from. Records from a source we may not store are fetched live and never
         saved.
       </p>
+      <SearchBox q={q} />
       <table>
         <thead>
           <tr>
@@ -176,6 +207,7 @@ function SourcesPage({
           ))}
         </tbody>
       </table>
+      <Pager page={page} more={more} q={q} />
       <h2>Add a source</h2>
       <SourceForm action="/sources" fields={draft} error={error} button="Add source" />
     </Page>

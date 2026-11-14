@@ -1,8 +1,11 @@
 // The frame around every screen: the page title, the menu and the stylesheet.
-// When you add a screen, add its link to the menu.
+// src/screens.ts fills the menu with a link for every screen that exports a title.
 
 import type { Child } from 'hono/jsx';
 import { raw } from 'hono/html';
+
+/** The menu links. src/screens.ts fills it as the app starts. */
+export const menu: { href: string; title: string }[] = [];
 
 export function Page({ title, children }: { title: string; children?: Child }) {
   return (
@@ -18,7 +21,9 @@ export function Page({ title, children }: { title: string; children?: Child }) {
         <body>
           <nav>
             <strong>Biz-Radar</strong>
-            <a href="/sources">Sources</a>
+            {menu.map((link) => (
+              <a href={link.href}>{link.title}</a>
+            ))}
           </nav>
           <main>
             <h1>{title}</h1>
