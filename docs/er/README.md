@@ -7,7 +7,7 @@ flowchart LR
   P1["1 Public directory<br/>business, industry, suggestion, claim"]
   P2["2 Private lead workspaces<br/>workspace, lead_list, lead, note"]
   P3["3 API<br/>api_key, api_request"]
-  A(["account<br/>shared by all three"])
+  A(["account<br/>drawn in part 2, used by all three"])
   P1 -- "business is listed as a lead" --> P2
   A --- P1
   A --- P2
@@ -22,12 +22,12 @@ How to read the lines: `||` exactly one, `|o` zero or one, `o{` zero or more, `o
 erDiagram
   "source" ||..o{ "business" : "supplies"
   "industry" |o..o{ "business" : "classifies"
-  "business" |o..o{ "business" : "is merged into"
+  "business" |o..o{ "business" : "absorbs"
   "business" ||..o{ "status_change" : "has history"
   "business" ||..o{ "business_hours" : "opens at"
   "business" ||..o{ "service" : "offers"
   "business" |o..o{ "suggestion" : "gets fixes"
-  "business" ||..o{ "claim" : "is claimed by"
+  "business" ||..o{ "claim" : "is claimed in"
   "account" ||..o{ "suggestion" : "proposes"
   "account" |o..o{ "suggestion" : "decides"
   "account" ||..o{ "claim" : "makes"
@@ -40,7 +40,8 @@ erDiagram
     text attribution
   }
   "industry" {
-    text naics_code PK "from tnaic"
+    integer id PK
+    text naics_code UK "from tnaic"
     text name "from naicname"
     text group_name "from naicgroupname"
   }
@@ -53,7 +54,7 @@ erDiagram
     text status "open or closed"
     date opened_on "from topendate"
     date closed_on "from tclosedate"
-    text naics_code FK
+    integer industry_id FK
     integer merged_into_id FK "set on the duplicate"
     text street "from tphysicaladdress1"
     text city
@@ -112,12 +113,12 @@ erDiagram
 
 Decide:
 
-- [ ] One `business` row per parish account (drawn), or one per place? The parish keeps one row per account and location, and the Business dataset has no account number. Does its row join through `source_id` and `address_id` (drawn), or through a `business_source` table holding each dataset's own key?
-- [ ] Is the address a set of columns on `business` (drawn), or its own `address` table keyed by the parish address id? The Registrations column `address_id` holds a filing letter, and the real address id looks to be in `tfilingstatus`. Check it first.
+- [ ] One `business` row per parish account (drawn), or one per place? Registrations has one row per account; the Business dataset has one per address id and no account number.
+- [ ] Address as columns on `business` (drawn), or an `address` table keyed by the parish address id? In Registrations that id is in `tfilingstatus`, not `address_id`, and 453 values such as `A-103454` are not numbers.
 - [ ] How is a merge of two duplicates recorded so nothing is lost? `merged_into_id` on the duplicate (drawn), or a `merge` table that says who merged, when and why?
-- [ ] Which parish columns do we keep? Left out: `tcontactperson` (a private person's name), `townership`, `taccttype`, `tacctlocation`, `tquickopen`, the mailing address. Add any back?
+- [ ] Which parish columns do we keep? Left out: `tcontactperson` (often a person's name), `townership`, `taccttype`, `tacctlocation`, `tquickopen`, `tphysicaladdress2`, the mailing address, and Business's `address_authority`. Add any back?
 - [ ] Does a `suggestion` hold its changes as one `jsonb` column (drawn), or as one row per field changed?
-- [ ] Can a business have one approved owner (drawn: the curator picks), or several?
+- [ ] Does `industry` hold the 65 short NAICS codes in Registrations (drawn), or a full NAICS list? The Business dataset uses 656 codes, 599 of them not in Registrations (3,613 rows).
 
 ## Part 2, Private lead workspaces
 
@@ -165,9 +166,9 @@ erDiagram
 
 Decide:
 
-- [ ] Whose rows are private: the account's or the workspace's? Drawn: the account owns a workspace, and the rest reach it through joins. Or does every private table carry its own `workspace_id`, so each row-level security rule is one plain test?
+- [ ] Does every private table get its own `account_id`, so `asUser()` hides other people's rows with the one-line rule from `sign-in`, or does only `workspace` have it (drawn) and the rest reach it through joins?
 - [ ] Does a workspace have one owner (drawn), or a team (add a `workspace_member` table)?
-- [ ] Is `stage` a text column with a check (drawn), or a `stage` table? Do we keep each move in a `lead_stage_change` table, like `status_change`?
+- [ ] Is `stage` a text column with a check (drawn), or a `stage` table?
 - [ ] Does a note hang on the `lead` (drawn), or on the `business`, so it survives when the lead is deleted?
 - [ ] Can one business sit in several lists of one workspace (drawn), or only once per workspace?
 - [ ] Does an account have one role (drawn), or several (an `account_role` table)? A seller may also be a developer.
@@ -204,7 +205,6 @@ Decide:
 - [ ] Do we store the API key (so we can show it again) or only its hash (drawn: show it once, when it is made)?
 - [ ] One `api_request` row per call (drawn: the usage count is a `count(*)`), or one counter row per key per day?
 - [ ] Is a key revoked by setting `revoked_at` (drawn: the request history stays), or by deleting the row?
-- [ ] Is there a limit per key (a `daily_limit` column) or one limit for everyone? None is drawn.
 
 ## Next for this lane
 
