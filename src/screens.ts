@@ -6,9 +6,10 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Hono } from 'hono';
+import type { AppEnv } from './db.ts';
 import { menu } from './page.tsx';
 
-export type Screen = { path: string; title?: string; app: Hono<any> };
+export type Screen = { path: string; title?: string; app: Hono<AppEnv> };
 
 const screensDir = path.join(import.meta.dirname, 'screens');
 
