@@ -12,6 +12,7 @@ import { cube } from '@electric-sql/pglite/contrib/cube';
 import { earthdistance } from '@electric-sql/pglite/contrib/earthdistance';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import pg from 'pg';
+import type { Account } from './account.tsx';
 
 // Both drivers must turn each column into the same JavaScript value, so code
 // and tests behave the same on both. test/db.test.ts checks this.
@@ -46,8 +47,8 @@ export interface Queryable {
   exec(sql: string): Promise<void>;
 }
 
-/** What every route can read from its context: c.var.db is the database. */
-export type AppEnv = { Variables: { db: Db } };
+/** What every route can read from its context: c.var.db is the database, c.var.user the signed-in person (undefined if nobody). */
+export type AppEnv = { Variables: { db: Db; user?: Account } };
 
 export interface Db extends Queryable {
   /**
@@ -62,6 +63,24 @@ export interface Db extends Queryable {
 /** Opens DATABASE_URL if it is set, else the PGlite files in data/pglite. "memory://" opens a throwaway one. */
 export async function openDb(location = process.env.DATABASE_URL ?? 'data/pglite'): Promise<Db> {
   return /^postgres(ql)?:\/\//.test(location) ? openPostgres(location) : openPglite(location);
+}
+
+/**
+ * Runs fn as one signed-in person, so PostgreSQL only shows and changes that person's private rows.
+ * The plain db.query runs as the database owner and sees every row, so private rows must always
+ * be read and changed through asUser.
+ */
+export function asUser<T>(
+  db: Db,
+  accountId: number,
+  fn: (tx: Queryable) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    // Both settings end with the transaction.
+    await tx.query("select set_config('app.user_id', $1, true)", [String(accountId)]);
+    await tx.exec('set local role app_user');
+    return fn(tx);
+  });
 }
 
 /** The constraint a failed insert or update broke, such as "source_name_key", if that is why it failed. */

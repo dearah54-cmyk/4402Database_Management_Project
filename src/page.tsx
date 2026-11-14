@@ -1,13 +1,16 @@
-// The frame around every screen: the page title, the menu and the stylesheet.
+// The frame around every screen: the page title, the menu, who is signed in and the stylesheet.
 // src/screens.ts fills the menu with a link for every screen that exports a title.
 
 import type { Child } from 'hono/jsx';
+import { getContext } from 'hono/context-storage';
 import { raw } from 'hono/html';
+import type { AppEnv } from './db.ts';
 
 /** The menu links. src/screens.ts fills it as the app starts. */
 export const menu: { href: string; title: string }[] = [];
 
 export function Page({ title, children }: { title: string; children?: Child }) {
+  const user = getContext<AppEnv>().var.user;
   return (
     <>
       {raw('<!doctype html>')}
@@ -24,6 +27,18 @@ export function Page({ title, children }: { title: string; children?: Child }) {
             {menu.map((link) => (
               <a href={link.href}>{link.title}</a>
             ))}
+            <span class="who">
+              {user ? (
+                <>
+                  {user.name} ({user.role})
+                  <form method="post" action="/sign-in/out">
+                    <button>Sign out</button>
+                  </form>
+                </>
+              ) : (
+                <a href="/sign-in">Sign in</a>
+              )}
+            </span>
           </nav>
           <main>
             <h1>{title}</h1>

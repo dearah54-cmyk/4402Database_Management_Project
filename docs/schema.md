@@ -4,6 +4,12 @@
 
 ```mermaid
 erDiagram
+  "account" {
+    integer id PK
+    text name
+    text email UK
+    text role "what the person may do: it decides which screens they can use"
+  }
   "source" {
     integer id PK
     text name UK

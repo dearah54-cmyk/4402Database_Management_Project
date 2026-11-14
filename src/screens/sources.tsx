@@ -10,12 +10,16 @@
 //   POST /sources/:id         save the change
 //   POST /sources/:id/delete  delete it
 // HTML forms only send GET and POST, so delete gets its own POST address.
+// Everyone may read the list. Only a curator may add, change or delete: those routes
+// start with only('curator'), which sends a signed-out visitor to sign in and refuses
+// anyone else. Use only('seller') the same way for a screen that belongs to a role.
 //
 // The rules for a valid source live in the database, in
 // db/migrations/001_sources.sql. When the database refuses a row, the screen
 // shows the form again with the reason in plain English.
 
 import { Hono, type Context } from 'hono';
+import { only } from '../account.tsx';
 import { brokenConstraint, type AppEnv } from '../db.ts';
 import { Pager, SearchBox, paging } from '../list.tsx';
 import { Page } from '../page.tsx';
@@ -47,7 +51,7 @@ sources.get('/', async (c) => {
   return c.html(await listPage(c, blank));
 });
 
-sources.post('/', async (c) => {
+sources.post('/', only('curator'), async (c) => {
   const fields = readForm(await c.req.parseBody());
   try {
     await c.var.db.query(
@@ -63,7 +67,7 @@ sources.post('/', async (c) => {
 });
 
 // {1,9}: every id fits in a PostgreSQL integer, so a longer number is a 404, not a database error.
-sources.get('/:id{[0-9]{1,9}}', async (c) => {
+sources.get('/:id{[0-9]{1,9}}', only('curator'), async (c) => {
   const id = Number(c.req.param('id'));
   const [source] = await c.var.db.query<Source>(
     'select id, name, homepage, may_store, attribution from source where id = $1',
@@ -73,7 +77,7 @@ sources.get('/:id{[0-9]{1,9}}', async (c) => {
   return c.html(<EditPage id={id} fields={source} />);
 });
 
-sources.post('/:id{[0-9]{1,9}}', async (c) => {
+sources.post('/:id{[0-9]{1,9}}', only('curator'), async (c) => {
   const id = Number(c.req.param('id'));
   const fields = readForm(await c.req.parseBody());
   try {
@@ -90,7 +94,7 @@ sources.post('/:id{[0-9]{1,9}}', async (c) => {
   return c.redirect('/sources', 303);
 });
 
-sources.post('/:id{[0-9]{1,9}}/delete', async (c) => {
+sources.post('/:id{[0-9]{1,9}}/delete', only('curator'), async (c) => {
   const id = Number(c.req.param('id'));
   try {
     await c.var.db.query('delete from source where id = $1', [id]);

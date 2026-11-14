@@ -1,18 +1,24 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { createApp } from '../src/app.tsx';
-import { freshDb } from './helpers.ts';
+import { freshDb, signInAs } from './helpers.ts';
 
 const db = await freshDb();
 const app = createApp(db);
 after(() => db.close());
+const curator = await signInAs(db, 'curator');
 
-/** Sends a form the way a browser does when you press its button, from one of our own pages. */
-function submit(path: string, fields: Record<string, string>, origin = 'http://localhost') {
+/** Sends a form the way a browser does when you press its button, from one of our own pages. A curator is signed in unless you pass another cookie. */
+function submit(
+  path: string,
+  fields: Record<string, string>,
+  origin = 'http://localhost',
+  cookie = curator,
+) {
   return app.request(path, {
     method: 'POST',
     body: new URLSearchParams(fields),
-    headers: { origin },
+    headers: { origin, cookie },
   });
 }
 
@@ -70,9 +76,10 @@ test('a source still in use cannot be deleted, and the page says why', async () 
 });
 
 test('a source that does not exist is a 404', async () => {
-  assert.equal((await app.request('/sources/9999')).status, 404);
+  const get = (path: string) => app.request(path, { headers: { cookie: curator } });
+  assert.equal((await get('/sources/9999')).status, 404);
   // Too big for an integer id: still a 404, not a database error.
-  assert.equal((await app.request('/sources/99999999999')).status, 404);
+  assert.equal((await get('/sources/99999999999')).status, 404);
 });
 
 test('a form posted from another website is refused', async () => {

@@ -30,7 +30,7 @@ Stuck for more than a day? Say so in the group chat.
 
 ## Change the schema
 
-- Add `db/migrations/002_business.sql` with the next free number. It applies when `npm run dev` starts; if it is already running, press Enter in its window.
+- Add `db/migrations/003_business.sql` with the next free number (`001` and `002` are taken). It applies when `npm run dev` starts; if it is already running, press Enter in its window.
 - Edited your own migration before it merged? Run `npm run reset`.
 - Same number as a teammate's? Whoever merges second renumbers theirs and runs `npm run reset`.
 - Put the rules in the database: `not null`, `unique`, `check`, foreign keys. Screens show its reason for refusing a row.
@@ -39,6 +39,19 @@ Stuck for more than a day? Say so in the group chat.
 - Need an extension such as `citext`? Add it to the `extensions` list in `src/db.ts` too.
 
 SQL style: lowercase, `snake_case`, singular table names, and `id integer generated always as identity primary key`. Call it `account`, not `user` (a reserved word). Use `timestamptz` for moments and `date` for days, passed as text such as `'2026-12-01'`.
+
+## Who is signed in
+
+- `c.var.user` is the signed-in person (`id`, `name`, `role`), or `undefined` if nobody is. The sample people (one per role) sign in at `/sign-in`.
+- `only('seller')` is a one-line gate. Put it before the handler: `leads.get('/', only('seller'), async (c) => …)`. A signed-out visitor goes to sign in, and the wrong role gets a 403 page.
+- A private table, such as a seller's leads, hides one person's rows from everyone else. Give the table an `account_id`, then add these two lines in its migration:
+
+  ```sql
+  alter table lead enable row level security;
+  create policy lead_owner on lead using (account_id = current_setting('app.user_id')::integer);
+  ```
+
+  Then read and change its rows only inside `asUser(db, c.var.user.id, async (tx) => …)`, using `tx`. The plain `db.query` runs as the database owner and sees every row.
 
 ## Add a screen
 

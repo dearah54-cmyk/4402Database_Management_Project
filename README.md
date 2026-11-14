@@ -16,7 +16,7 @@ cd 4402Database_Management_Project
 npm run dev
 ```
 
-Then open http://127.0.0.1:3000.
+Then open http://127.0.0.1:3000. Sign in as any of the five sample people to try each role.
 
 | Command         | What it does                                                                             |
 | --------------- | ---------------------------------------------------------------------------------------- |
@@ -41,6 +41,7 @@ db/migrations/   the schema: one numbered SQL file per change
 db/sample/       sample rows a new database loads (tests don't)
 docs/schema.md   the database diagram, drawn by npm test
 src/screens/     one file per screen; it mounts itself; copy sources.tsx
+src/account.tsx  who is signed in, and only('seller') to guard a screen
 src/db.ts        query(), the same on PGlite and PostgreSQL
 test/            what npm test runs
 ```

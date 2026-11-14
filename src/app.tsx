@@ -3,7 +3,9 @@
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { csrf } from 'hono/csrf';
+import { contextStorage } from 'hono/context-storage';
 import { HTTPException } from 'hono/http-exception';
+import { signedIn } from './account.tsx';
 import type { AppEnv, Db } from './db.ts';
 import { Page } from './page.tsx';
 import { screens } from './screens.ts';
@@ -12,10 +14,13 @@ export function createApp(db: Db) {
   const app = new Hono<AppEnv>();
   // Refuse form posts that come from another website (cross-site request forgery).
   app.use(csrf());
+  // Lets Page find the signed-in person without every screen passing it along.
+  app.use(contextStorage());
   app.use(async (c, next) => {
     c.set('db', db);
     await next();
   });
+  app.use(signedIn);
   app.use('/style.css', serveStatic({ path: './public/style.css' }));
 
   app.get('/', (c) => c.redirect('/sources'));

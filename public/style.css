@@ -1,4 +1,4 @@
-/* One small stylesheet for every screen. It styles plain HTML elements, plus the search box and pager from src/list.tsx. Screens need no classes except .error. */
+/* One small stylesheet for every screen. It styles plain HTML elements, plus the search box and pager from src/list.tsx and the signed-in person in the menu. Screens need no classes except .error. */
 
 body {
   margin: 0;
@@ -76,4 +76,16 @@ button {
 .pager {
   display: flex;
   gap: 1.5rem;
+}
+
+/* Who is signed in, at the right end of the menu. */
+.who {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-left: auto;
+  color: #fff;
+}
+.who form {
+  margin: 0;
 }
