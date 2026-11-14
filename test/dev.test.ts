@@ -14,6 +14,8 @@ test('npm run dev starts the site', { timeout: 120_000 }, async () => {
     // The path is inside folder, so the lock file PGlite writes next to it is removed with folder.
     env: { ...process.env, PORT: '0', DATABASE_URL: path.join(folder, 'db') },
     shell: true, // a shell finds npm.cmd on Windows
+    // Nobody types here. On Windows, tsx watch prints nothing while its input is an open pipe.
+    stdio: ['ignore', 'pipe', 'pipe'],
     detached: !windows, // its own process group, so we can stop npm, tsx watch and the server together
   });
   let output = '';
