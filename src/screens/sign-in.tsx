@@ -5,7 +5,7 @@
 
 import { Hono } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
-import type { Account } from '../account.tsx';
+import { findAccount, type Account } from '../account.tsx';
 import type { AppEnv, Db } from '../db.ts';
 import { Page } from '../page.tsx';
 
@@ -15,13 +15,7 @@ export default signIn;
 signIn.get('/', async (c) => c.html(await signInPage(c.var.db, c.var.user)));
 
 signIn.post('/', async (c) => {
-  const id = String((await c.req.parseBody()).account ?? '');
-  // {1,9}: every id fits in a PostgreSQL integer, so anything else is no account.
-  const [account] = /^[0-9]{1,9}$/.test(id)
-    ? await c.var.db.query<Account>('select id, name, role from account where id = $1', [
-        Number(id),
-      ])
-    : [];
+  const account = await findAccount(c.var.db, String((await c.req.parseBody()).account ?? ''));
   if (!account) {
     return c.html(await signInPage(c.var.db, c.var.user, 'There is no such account.'), 422);
   }

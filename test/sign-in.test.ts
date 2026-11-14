@@ -109,6 +109,12 @@ test('only a curator may change sources: signed out goes to sign-in, a seller ge
     200,
   );
   await db.exec("delete from source where name = 'Gate test'");
+  // Only a curator is shown the add form and the edit links.
+  const listAs = async (cookie: string) =>
+    (await app.request('/sources', { headers: { cookie } })).text();
+  assert.match(await listAs(curator), /Add a source/);
+  assert.match(await listAs(curator), /href="\/sources\/\d+"/);
+  assert.doesNotMatch(await listAs(seller), /Add a source|href="\/sources\/\d+"/);
   // Everyone may still read the list.
   assert.equal((await app.request('/sources')).status, 200);
 });
@@ -178,7 +184,16 @@ test('asUser shows each account only its own private rows', async () => {
   assert.deepEqual(await db.query("select current_setting('app.user_id', true) as id"), [
     { id: '' },
   ]);
-  await db.exec('drop table secret');
+
+  // A plain view runs with its owner's rights and skips the policy. security_invoker keeps it.
+  await db.exec(`
+    create view secret_plain as select body from secret;
+    create view secret_safe with (security_invoker = true) as select body from secret;`);
+  assert.equal((await asUser(db, b, (tx) => tx.query('select body from secret_plain'))).length, 3);
+  assert.deepEqual(await asUser(db, b, (tx) => tx.query('select body from secret_safe')), [
+    { body: 'b one' },
+  ]);
+  await db.exec('drop view secret_plain, secret_safe; drop table secret');
 });
 
 test('asUser cannot touch schema_migrations or change the schema', async () => {

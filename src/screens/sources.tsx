@@ -4,7 +4,7 @@
 // src/screens/. Nothing else needs editing: the file name is the address (businesses.tsx
 // is /businesses), `export const title` is the menu link (leave it out for no link),
 // and `export default` is the Hono app. Copy its shape:
-//   GET  /sources             the list, with a form to add a source
+//   GET  /sources             the list, with a form to add a source (curators only)
 //   POST /sources             add one
 //   GET  /sources/:id         a form to change one
 //   POST /sources/:id         save the change
@@ -139,6 +139,7 @@ async function listPage(c: Context<AppEnv>, draft: SourceFields, error?: string)
       page={page}
       draft={draft}
       error={error}
+      canEdit={c.var.user?.role === 'curator'}
     />
   );
 }
@@ -170,6 +171,7 @@ function SourcesPage({
   page,
   draft,
   error,
+  canEdit,
 }: {
   rows: Source[];
   more: boolean;
@@ -177,6 +179,7 @@ function SourcesPage({
   page: number;
   draft: SourceFields;
   error?: string;
+  canEdit: boolean;
 }) {
   return (
     <Page title="Sources">
@@ -197,9 +200,7 @@ function SourcesPage({
         <tbody>
           {rows.map((source) => (
             <tr>
-              <td>
-                <a href={`/sources/${source.id}`}>{source.name}</a>
-              </td>
+              <td>{canEdit ? <a href={`/sources/${source.id}`}>{source.name}</a> : source.name}</td>
               <td>
                 {/* Safe only because the database keeps homepage to http(s)://. Never put a stored URL in href without such a check. */}
                 <a href={source.homepage}>{source.homepage}</a>
@@ -211,8 +212,12 @@ function SourcesPage({
         </tbody>
       </table>
       <Pager page={page} more={more} q={q} />
-      <h2>Add a source</h2>
-      <SourceForm action="/sources" fields={draft} error={error} button="Add source" />
+      {canEdit && (
+        <>
+          <h2>Add a source</h2>
+          <SourceForm action="/sources" fields={draft} error={error} button="Add source" />
+        </>
+      )}
     </Page>
   );
 }

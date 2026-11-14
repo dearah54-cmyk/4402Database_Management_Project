@@ -6,23 +6,24 @@
 
 import type { MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
-import type { AppEnv } from './db.ts';
+import type { AppEnv, Queryable } from './db.ts';
 import { Page } from './page.tsx';
 
 export type Role = 'curator' | 'contributor' | 'owner' | 'seller' | 'developer';
 export type Account = { id: number; name: string; role: Role };
 
+/** The account with this id, or undefined. {1,9}: every id fits in a PostgreSQL integer, so anything else is no account. */
+export async function findAccount(db: Queryable, id = ''): Promise<Account | undefined> {
+  if (!/^[0-9]{1,9}$/.test(id)) return undefined;
+  const [account] = await db.query<Account>('select id, name, role from account where id = $1', [
+    Number(id),
+  ]);
+  return account;
+}
+
 /** Finds the account named by the cookie. c.var.user stays undefined if nobody is signed in or the account is gone. */
 export const signedIn: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const id = getCookie(c, 'account');
-  // {1,9}: every id fits in a PostgreSQL integer, so anything else is no account.
-  if (id && /^[0-9]{1,9}$/.test(id)) {
-    const [user] = await c.var.db.query<Account>(
-      'select id, name, role from account where id = $1',
-      [Number(id)],
-    );
-    c.set('user', user);
-  }
+  c.set('user', await findAccount(c.var.db, getCookie(c, 'account')));
   await next();
 };
 

@@ -51,7 +51,9 @@ SQL style: lowercase, `snake_case`, singular table names, and `id integer genera
   create policy lead_owner on lead using (account_id = current_setting('app.user_id')::integer);
   ```
 
-  Then read and change its rows only inside `asUser(db, c.var.user.id, async (tx) => …)`, using `tx`. The plain `db.query` runs as the database owner and sees every row.
+  Then read and change its rows only inside `asUser(c.var.db, c.var.user!.id, async (tx) => …)`, using `tx`. The `!` tells TypeScript that `only()` already made sure someone is signed in. The plain `db.query` runs as the database owner and sees every row.
+
+  A view over a private table must be made with `create view … with (security_invoker = true) as …`, or it shows every row to everyone.
 
 ## Add a screen
 
