@@ -14,6 +14,7 @@ export function createApp(db: Db) {
   const app = new Hono<AppEnv>();
   // Refuse form posts that come from another website (cross-site request forgery).
   app.use(csrf());
+  app.use('/style.css', serveStatic({ path: './public/style.css' }));
   // Lets Page find the signed-in person without every screen passing it along.
   app.use(contextStorage());
   app.use(async (c, next) => {
@@ -21,7 +22,6 @@ export function createApp(db: Db) {
     await next();
   });
   app.use(signedIn);
-  app.use('/style.css', serveStatic({ path: './public/style.css' }));
 
   app.get('/', (c) => c.redirect('/sources'));
   for (const screen of screens) app.route(screen.path, screen.app);
