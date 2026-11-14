@@ -30,7 +30,7 @@ Filled is the share of all rows, not only the sample. Keep? is a suggestion for 
 | ------------------- | --------------------------------------------------------------------- | ------ | ----------------------------------------------------------------- | ----------------------------- |
 | `taccount`          | Account number, 8 digits. Unique: 80,882 values in 80,882 rows        | 100.0% | `00001726`                                                        | yes, it is the key            |
 | `tname`             | Trade name                                                            | 100.0% | `ALLIANZ GLOBAL RISKS US INS`                                     | yes, the name people know     |
-| `tlegalname`        | Legal name, often the same as `tname`                                 | 100.0% | `HUBERT E BAILEY`                                                 | yes, helps name matching      |
+| `tlegalname`        | Legal name, often the same as `tname`                                 | 100.0% | `ALLIANZ GLOBAL RISKS US INS`                                     | yes, helps name matching      |
 | `tacctlocation`     | Location code, 40 values                                              | 99.9%  | `0010`                                                            | decide, pairs with `location` |
 | `location`          | Text for the code, such as "Outside EBR Parish"                       | 99.9%  | `Outside Louisiana`                                               | yes, tells who is outside     |
 | `tcontactperson`    | A person or a company                                                 | 95.8%  | `ALLIANZ RISKS US INC`                                            | no, personal data             |
@@ -62,7 +62,7 @@ Filled is the share of all rows, not only the sample. Keep? is a suggestion for 
 
 | Column                | Holds                                               | Filled | Example                                    | Keep?                          |
 | --------------------- | --------------------------------------------------- | ------ | ------------------------------------------ | ------------------------------ |
-| `business_name`       | Name; 599 names appear more than once               | 100.0% | `GLENN M KIDDER`                           | yes, the name                  |
+| `business_name`       | Name; 599 names appear more than once               | 100.0% | `DAYS INN BY WYNDHAM`                      | yes, the name                  |
 | `full_address`        | Street                                              | 100.0% | `12036 JUSTICE AVE`                        | yes, for matching and maps     |
 | `city`                | 9 places; 13,157 are Baton Rouge                    | 100.0% | `BATON ROUGE`                              | yes, location                  |
 | `zip`                 | 27 ZIP codes                                        | 100.0% | `70816`                                    | yes, ZIP search                |
