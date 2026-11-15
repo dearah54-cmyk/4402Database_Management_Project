@@ -244,6 +244,8 @@ function EditPage({ id, fields, error }: { id: number; fields: SourceFields; err
 
 type FormProps = { action: string; fields: SourceFields; error?: string; button: string };
 
+// Pico spaces paragraphs and fieldsets but not buttons or checkboxes, so each button sits in its own <p>
+// and the checkbox in a <fieldset>.
 function SourceForm({ action, fields, error, button }: FormProps) {
   return (
     <form method="post" action={action}>

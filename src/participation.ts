@@ -36,6 +36,8 @@ function git(cwd: string, args: string[], input?: string): string {
         '-c',
         'log.showRoot=true',
         '-c',
+        'diff.algorithm=myers',
+        '-c',
         'core.quotePath=false',
         ...args,
       ],

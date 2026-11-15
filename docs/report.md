@@ -21,18 +21,18 @@ flowchart LR
 
 Green: made by a command, not written by hand.
 
-| #   | Section                           | Owner      | Comes from                                                                                                               | Status      |
-| --- | --------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ | ----------- |
-| -   | README setup                      | Lane 1     | `README.md`                                                                                                              | Written     |
-| 1   | Description                       | Lane 5     | This file                                                                                                                | Draft below |
-| 2   | E-R diagram                       | Lane 2     | `docs/er/`                                                                                                               | Not started |
-| 3   | Relational schema                 | Lane 2     | `docs/schema.md`, drawn by `npm test`                                                                                    | Not started |
-| 4   | Test queries with sample outcomes | Lane 2     | `db/queries/`, written to `docs/queries.md` by `npm test`                                                                | Not started |
-| 5   | Interfaces                        | Lanes 4, 5 | `docs/screens.md`, screenshots (WP8)                                                                                     | Not started |
-| 6   | Participation                     | Lane 5     | `npm run report` writes `docs/participation.md`; lane 5 adds a sentence per person in the final report, not in that file | Not started |
-| -   | Data: real records                | Lane 3     | Importers, `db/sample/`                                                                                                  | Not started |
-| -   | Data: quality checks              | Lane 3     | The duplicates view                                                                                                      | Not started |
-| -   | Data: generated records           | Lane 2     | The generated-data script                                                                                                | Not started |
+| #   | Section                           | Owner      | Comes from                                                                              | Status      |
+| --- | --------------------------------- | ---------- | --------------------------------------------------------------------------------------- | ----------- |
+| -   | README setup                      | Lane 1     | `README.md`                                                                             | Written     |
+| 1   | Description                       | Lane 5     | This file                                                                               | Draft below |
+| 2   | E-R diagram                       | Lane 2     | `docs/er/`                                                                              | Not started |
+| 3   | Relational schema                 | Lane 2     | `docs/schema.md`, drawn by `npm test`                                                   | Not started |
+| 4   | Test queries with sample outcomes | Lane 2     | `db/queries/`, written to `docs/queries.md` by `npm test`                               | Not started |
+| 5   | Interfaces                        | Lanes 4, 5 | `docs/screens.md`, screenshots (WP8)                                                    | Not started |
+| 6   | Participation                     | Lane 5     | `docs/participation.md`, written by `npm run report`; lane 5 adds a sentence per person | Not started |
+| -   | Data: real records                | Lane 3     | Importers, `db/sample/`                                                                 | Not started |
+| -   | Data: quality checks              | Lane 3     | The duplicates view                                                                     | Not started |
+| -   | Data: generated records           | Lane 2     | The generated-data script                                                               | Not started |
 
 ## 1 Description (draft)
 
