@@ -11,7 +11,7 @@ const ROOT = join(import.meta.dirname, '..');
 // Files nobody wrote by hand, so their lines say nothing about who did the work.
 const GENERATED =
   /^package-lock\.json$|\.csv$|^docs\/(schema|queries|participation)\.md$|^public\/pico\./i;
-// The separators are bytes that never appear in a name or a subject.
+// The separators are bytes that never appear in a name or a subject. The git format spells them %x1e, %x1f and %x1d.
 const RECORD = '\x1e';
 const FIELD = '\x1f';
 const TRAILER = '\x1d';
@@ -27,13 +27,26 @@ interface Person {
 
 function git(cwd: string, args: string[], input?: string): string {
   try {
-    return execFileSync('git', args, {
-      cwd,
-      encoding: 'utf8',
-      maxBuffer: 1 << 30,
-      input,
-      stdio: 'pipe',
-    });
+    // The -c settings are fixed so a person's own git config cannot change the counts or the header.
+    return execFileSync(
+      'git',
+      [
+        '-c',
+        'log.showSignature=false',
+        '-c',
+        'log.showRoot=true',
+        '-c',
+        'core.quotePath=false',
+        ...args,
+      ],
+      {
+        cwd,
+        encoding: 'utf8',
+        maxBuffer: 1024 * 1024 * 1024, // 1 GB, room for a long history
+        input,
+        stdio: 'pipe',
+      },
+    );
   } catch (err) {
     throw new Error('This needs the git history, so run it in a clone of the repo.', {
       cause: err,
@@ -46,14 +59,11 @@ export function participation(cwd = ROOT): string {
   const [head, headDate] = git(cwd, ['log', '-1', '--format=%h%x1f%cs']).trim().split(FIELD);
   // %aN is the author's name with .mailmap applied; %cs is the commit date as YYYY-MM-DD.
   const log = git(cwd, [
-    '-c',
-    'core.quotePath=false',
     'log',
     '--no-merges',
     '--no-renames',
-    '--no-show-signature',
     '--numstat',
-    `--format=${RECORD}%aN${FIELD}%cs${FIELD}%s${FIELD}%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1d)`,
+    '--format=%x1e%aN%x1f%cs%x1f%s%x1f%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1d)',
   ])
     .split(RECORD)
     .slice(1);

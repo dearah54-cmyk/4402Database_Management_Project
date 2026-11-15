@@ -10,12 +10,14 @@ const dir = await mkdtemp(join(tmpdir(), 'participation-'));
 after(() => rm(dir, { recursive: true, force: true }));
 
 // The folder holds the repo and, beside it, an empty git config, so the machine's own git settings
-// (signing, hooks, default branch) cannot change what the test sees.
+// (signing, hooks, default branch) cannot change what the test sees. This test file runs in its own
+// process, so participation()'s git calls read these settings too.
 const repo = join(dir, 'repo');
-const env = { ...process.env, GIT_CONFIG_GLOBAL: join(dir, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' };
+process.env.GIT_CONFIG_GLOBAL = join(dir, 'gitconfig');
+process.env.GIT_CONFIG_NOSYSTEM = '1';
 
 function git(...args: string[]) {
-  execFileSync('git', args, { cwd: repo, env, stdio: 'pipe' });
+  execFileSync('git', args, { cwd: repo, stdio: 'pipe' });
 }
 /** Commits as this person, with this many lines in each file. */
 async function commit(name: string, email: string, message: string, files: Record<string, number>) {

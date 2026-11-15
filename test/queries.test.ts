@@ -44,7 +44,7 @@ test('only 10 rows are shown, and the page says how many there are', async () =>
     '01_many.sql': '-- Many?\nselect n from generate_series(1, 37) n order by n;',
   });
   const page = await runQueries(db, dir);
-  assert.match(page, /\| 10 \|\n\n37 rows\. And 27 more rows\.\n/);
+  assert.match(page, /\| 10 \|\n\nAnd 27 more rows \(37 in all\)\.\n/);
   assert.doesNotMatch(page, /\| 11 \|/);
   await db.close();
 });

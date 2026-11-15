@@ -40,18 +40,20 @@ export async function runQueries(db: Queryable, dir = QUERIES): Promise<string> 
   ];
   if (files.length === 0) {
     lines.push(
-      'There are no test queries yet. Add one as `db/queries/01_name.sql`: a first line that asks the question, such as `-- Which businesses opened this year?`, then one SQL statement.',
+      'There are no test queries yet. Add one as `db/queries/01_name.sql`: a first line that asks the question, such as `-- Which businesses opened in 2026?`, then one SQL statement.',
       '',
     );
   }
 
   for (const [i, file] of files.entries()) {
     const path = `db/queries/${file}`;
-    const [first, ...rest] = (await readFile(join(dir, file), 'utf8')).split(/\r?\n/);
+    const [first, ...rest] = (await readFile(join(dir, file), 'utf8'))
+      .replace(/^\uFEFF/, '')
+      .split(/\r?\n/);
     const question = first.startsWith('-- ') ? first.slice(3).trim() : '';
     if (!question) {
       throw new Error(
-        `${path}: the first line must ask the question, such as -- Which businesses opened this year?`,
+        `${path}: the first line must ask the question, such as -- Which businesses opened in 2026?`,
       );
     }
     if (!rest.some((line) => line.trim() && !line.trim().startsWith('--'))) {
@@ -85,7 +87,9 @@ export async function runQueries(db: Queryable, dir = QUERIES): Promise<string> 
     const more = rows.length - SHOWN;
     lines.push(
       '',
-      `${rows.length} ${noun(rows.length)}.${more > 0 ? ` And ${more} more ${noun(more)}.` : ''}`,
+      more > 0
+        ? `And ${more} more ${noun(more)} (${rows.length} in all).`
+        : `${rows.length} ${noun(rows.length)}.`,
       '',
     );
   }
@@ -95,6 +99,8 @@ export async function runQueries(db: Queryable, dir = QUERIES): Promise<string> 
 // Run by hand: print the page. With --write: write docs/queries.md.
 // It always uses a throwaway database with the migrations and the sample rows, never DATABASE_URL.
 if (import.meta.main) {
+  // A timestamp without a time zone is read in this computer's zone; pin one so the page matches CI's.
+  process.env.TZ = 'UTC';
   const db = await openDb('memory://');
   try {
     await migrate(db);

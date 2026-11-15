@@ -8,7 +8,7 @@ Every business in East Baton Rouge Parish, in one searchable database. Our CSC 4
 
 **In your browser:** click the button above. The app opens by itself, with nothing to install.
 
-**On your computer**, with [Node.js 24+](https://nodejs.org) and [Git](https://git-scm.com/downloads):
+**On your computer**, with [Node.js 24.2+](https://nodejs.org) and [Git](https://git-scm.com/downloads):
 
 ```sh
 git clone https://github.com/dearah54-cmyk/4402Database_Management_Project.git
