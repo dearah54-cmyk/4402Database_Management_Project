@@ -121,3 +121,12 @@ test('the search box filters, and a wild page number is page 1', async () => {
   assert.equal((await app.request('/sources?page=1e20')).status, 200);
   assert.equal((await app.request('/sources?q=%00')).status, 200);
 });
+
+test('Pico is served, and every page links it before our own stylesheet', async () => {
+  const css = await app.request('/pico.css');
+  assert.equal(css.status, 200);
+  assert.match(css.headers.get('content-type') ?? '', /^text\/css/);
+  const page = await (await app.request('/sources')).text();
+  const pico = page.indexOf('href="/pico.css"');
+  assert.ok(pico > -1 && pico < page.indexOf('href="/style.css"'));
+});

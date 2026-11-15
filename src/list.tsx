@@ -15,7 +15,7 @@ export function paging(c: Context, size = 50) {
 
 export function SearchBox({ q }: { q: string }) {
   return (
-    <form method="get" class="search">
+    <form method="get" role="search">
       <input type="search" name="q" value={q} placeholder="Search" aria-label="Search" />
       <button>Search</button>
     </form>
@@ -27,9 +27,21 @@ export function Pager({ page, more, q }: { page: number; more: boolean; q: strin
   if (page === 1 && !more) return <></>;
   const link = (to: number) => `?${new URLSearchParams({ q, page: String(to) })}`;
   return (
-    <p class="pager">
-      {page > 1 && <a href={link(page - 1)}>Previous</a>}
-      {more && <a href={link(page + 1)}>Next</a>}
-    </p>
+    <nav>
+      <ul>
+        {page > 1 && (
+          <li>
+            <a href={link(page - 1)}>Previous</a>
+          </li>
+        )}
+      </ul>
+      <ul>
+        {more && (
+          <li>
+            <a href={link(page + 1)}>Next</a>
+          </li>
+        )}
+      </ul>
+    </nav>
   );
 }

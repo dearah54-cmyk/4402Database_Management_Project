@@ -14,6 +14,7 @@ export function createApp(db: Db) {
   const app = new Hono<AppEnv>();
   // Refuse form posts that come from another website (cross-site request forgery).
   app.use(csrf());
+  app.use('/pico.css', serveStatic({ path: './public/pico.classless.css' }));
   app.use('/style.css', serveStatic({ path: './public/style.css' }));
   // Lets Page find the signed-in person without every screen passing it along.
   app.use(contextStorage());

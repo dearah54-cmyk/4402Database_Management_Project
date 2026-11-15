@@ -1,1 +1,4 @@
 package-lock.json
+
+# Pico CSS is vendored byte for byte, so Prettier must not rewrite it.
+public/pico.*

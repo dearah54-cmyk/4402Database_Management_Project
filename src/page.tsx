@@ -1,4 +1,4 @@
-// The frame around every screen: the page title, the menu, who is signed in and the stylesheet.
+// The frame around every screen: the page title, the menu, who is signed in and the stylesheets.
 // src/screens.ts fills the menu with a link for every screen that exports a title.
 
 import type { Child } from 'hono/jsx';
@@ -19,27 +19,42 @@ export function Page({ title, children }: { title: string; children?: Child }) {
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{title} · Biz-Radar</title>
+          <link rel="stylesheet" href="/pico.css" />
           <link rel="stylesheet" href="/style.css" />
         </head>
         <body>
-          <nav>
-            <strong>Biz-Radar</strong>
-            {menu.map((link) => (
-              <a href={link.href}>{link.title}</a>
-            ))}
-            <span class="who">
-              {user ? (
-                <>
-                  {user.name} ({user.role})
-                  <form method="post" action="/sign-in/out">
-                    <button>Sign out</button>
-                  </form>
-                </>
-              ) : (
-                <a href="/sign-in">Sign in</a>
-              )}
-            </span>
-          </nav>
+          <header>
+            <nav>
+              <ul>
+                <li>
+                  <strong>Biz-Radar</strong>
+                </li>
+                {menu.map((link) => (
+                  <li>
+                    <a href={link.href}>{link.title}</a>
+                  </li>
+                ))}
+              </ul>
+              <ul>
+                {user ? (
+                  <>
+                    <li>
+                      {user.name} ({user.role})
+                    </li>
+                    <li>
+                      <form method="post" action="/sign-in/out">
+                        <button>Sign out</button>
+                      </form>
+                    </li>
+                  </>
+                ) : (
+                  <li>
+                    <a href="/sign-in">Sign in</a>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          </header>
           <main>
             <h1>{title}</h1>
             {children}
