@@ -231,7 +231,9 @@ function EditPage({ id, fields, error }: { id: number; fields: SourceFields; err
         action={`/sources/${id}/delete`}
         onsubmit="return confirm('Delete this source?')"
       >
-        <button>Delete source</button>
+        <p>
+          <button>Delete source</button>
+        </p>
       </form>
       <p>
         <a href="/sources">Back to all sources</a>
@@ -254,15 +256,19 @@ function SourceForm({ action, fields, error, button }: FormProps) {
         Homepage
         <input name="homepage" type="url" value={fields.homepage} required />
       </label>
-      <label>
-        <input name="may_store" type="checkbox" checked={fields.may_store} />
-        We may store copies of its records
-      </label>
+      <fieldset>
+        <label>
+          <input name="may_store" type="checkbox" checked={fields.may_store} />
+          We may store copies of its records
+        </label>
+      </fieldset>
       <label>
         Credit line we must show
         <input name="attribution" value={fields.attribution} />
       </label>
-      <button>{button}</button>
+      <p>
+        <button>{button}</button>
+      </p>
     </form>
   );
 }

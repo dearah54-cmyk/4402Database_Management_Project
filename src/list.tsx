@@ -26,8 +26,9 @@ export function SearchBox({ q }: { q: string }) {
 export function Pager({ page, more, q }: { page: number; more: boolean; q: string }) {
   if (page === 1 && !more) return <></>;
   const link = (to: number) => `?${new URLSearchParams({ q, page: String(to) })}`;
+  // Pico puts the first list at the left and the last at the right, so an empty first list keeps Next at the right.
   return (
-    <nav>
+    <nav aria-label="Pages">
       <ul>
         {page > 1 && (
           <li>

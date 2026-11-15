@@ -4,3 +4,9 @@
   color: var(--pico-del-color);
   font-weight: 600;
 }
+
+/* Pico keeps the menu on one line. Let it wrap on a narrow screen. */
+nav,
+nav ul {
+  flex-wrap: wrap;
+}

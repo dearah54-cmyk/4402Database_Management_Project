@@ -68,7 +68,7 @@ SQL style: lowercase, `snake_case`, singular table names, and `id integer genera
 
 1. Copy `src/screens/sources.tsx` to a new file, such as `businesses.tsx`. Nothing else to edit: its address is its file name (`/businesses`) and its `title` is its menu link.
 2. Copy `test/sources.test.ts` to test it.
-3. Write plain HTML with no classes: Pico (`public/pico.classless.css`) styles it.
+3. Write plain HTML: Pico (`public/pico.classless.css`) styles it. The only class is `error`, for a form's error line.
 
 `sources.tsx` also shows the search box and pages for a long list. Every file in `src/screens/` is a screen, so code that two screens share goes in `src/`, like `src/list.tsx`.
 

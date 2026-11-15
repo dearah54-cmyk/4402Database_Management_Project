@@ -39,9 +39,11 @@ async function signInPage(db: Db, user?: Account, error?: string) {
       ) : (
         <form method="post" action="/sign-in">
           {accounts.map((account) => (
-            <button name="account" value={account.id}>
-              {account.name} ({account.role})
-            </button>
+            <p>
+              <button name="account" value={account.id}>
+                {account.name} ({account.role})
+              </button>
+            </p>
           ))}
         </form>
       )}
