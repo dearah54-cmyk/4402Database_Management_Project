@@ -8,7 +8,7 @@ Every business in East Baton Rouge Parish, in one searchable database. Our CSC 4
 
 **In your browser:** click the button above. The app opens by itself, with nothing to install.
 
-**On your computer**, with [Node.js 24+](https://nodejs.org) and [Git](https://git-scm.com/downloads):
+**On your computer**, with [Node.js 24.2+](https://nodejs.org) and [Git](https://git-scm.com/downloads):
 
 ```sh
 git clone https://github.com/dearah54-cmyk/4402Database_Management_Project.git
@@ -18,11 +18,13 @@ npm run dev
 
 Then open http://127.0.0.1:3000. Sign in as any of the five sample people to try each role.
 
-| Command         | What it does                                                                             |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| `npm run dev`   | Installs, updates the database, serves the site, restarts when you save a file in `src/` |
-| `npm test`      | Formats your files, redraws the database diagram, checks types, runs every test          |
-| `npm run reset` | Wipes your local database and builds it again                                            |
+| Command           | What it does                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `npm run dev`     | Installs, updates the database, serves the site, restarts when you save a file in `src/` |
+| `npm test`        | Formats your files, redraws the database diagram, checks types, runs every test          |
+| `npm run reset`   | Wipes your local database and builds it again                                            |
+| `npm run queries` | Prints the test queries and what they return on the sample rows                          |
+| `npm run report`  | Writes `docs/participation.md`, who did what, from the git history                       |
 
 ## Your lane
 
@@ -50,7 +52,9 @@ flowchart LR
 ```text
 db/migrations/   the schema: one numbered SQL file per change
 db/sample/       sample rows a new database loads (tests don't)
+db/queries/      the test queries: one SQL file each, run by npm test
 docs/schema.md   the database diagram, drawn by npm test
+docs/queries.md  the test queries and their results, written by npm test
 src/screens/     one file per screen; it mounts itself; copy sources.tsx
 src/account.tsx  who is signed in, and only('seller') to guard a screen
 src/db.ts        query(), the same on PGlite and PostgreSQL
