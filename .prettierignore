@@ -1,0 +1,4 @@
+package-lock.json
+
+# Pico CSS is copied here exactly as published, so Prettier must not change it.
+public/pico.*

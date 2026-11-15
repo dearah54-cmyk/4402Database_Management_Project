@@ -1,0 +1,12 @@
+/* Only what Pico (pico.classless.css) does not cover. Screens need no classes except .error. */
+
+.error {
+  color: var(--pico-del-color);
+  font-weight: 600;
+}
+
+/* Pico keeps the menu on one line. Let it wrap on a narrow screen. */
+nav,
+nav ul {
+  flex-wrap: wrap;
+}

@@ -1,5 +1,77 @@
 # Biz-Radar
 
-A searchable database of every business registered in East Baton Rouge Parish: our CSC 4402 group project.
+Every business in East Baton Rouge Parish, in one searchable database. Our CSC 4402 group project.
 
-Setup instructions arrive with the foundation pull request (WP0).
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/dearah54-cmyk/4402Database_Management_Project?quickstart=1)
+
+## Run it
+
+**In your browser:** click the button above. The app opens by itself, with nothing to install.
+
+**On your computer**, with [Node.js 24.2+](https://nodejs.org) and [Git](https://git-scm.com/downloads):
+
+```sh
+git clone https://github.com/dearah54-cmyk/4402Database_Management_Project.git
+cd 4402Database_Management_Project
+npm run dev
+```
+
+Then open http://127.0.0.1:3000. Sign in as any of the five sample people to try each role.
+
+| Command           | What it does                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `npm run dev`     | Installs, updates the database, serves the site, restarts when you save a file in `src/` |
+| `npm test`        | Formats your files, redraws the database diagram, checks types, runs every test          |
+| `npm run reset`   | Wipes your local database and builds it again                                            |
+| `npm run queries` | Prints the test queries and what they return on the sample rows                          |
+| `npm run report`  | Writes `docs/participation.md`, who did what, from the git history                       |
+
+## Your lane
+
+| Lane             | Start here                                 |
+| ---------------- | ------------------------------------------ |
+| 2 Database       | [docs/er/README.md](docs/er/README.md)     |
+| 3 Data           | [db/sample/README.md](db/sample/README.md) |
+| 4 Screens        | [docs/screens.md](docs/screens.md)         |
+| 5 API and report | [docs/report.md](docs/report.md)           |
+
+Each file has **Decide** items. Settle them with the group, then [hand in your change](CONTRIBUTING.md#new-to-git).
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  B[Browser] --> S["Screens<br/>src/screens/"]
+  S --> Q["query()<br/>src/db.ts"]
+  Q --> P[("PGlite: PostgreSQL inside Node<br/>data/pglite")]
+  Q -.->|if DATABASE_URL is set| G[("PostgreSQL 18 server")]
+  M["Migrations<br/>db/migrations/"] -->|applied when the app starts| P
+  D["Sample rows<br/>db/sample/"] -->|loaded into a new database| P
+```
+
+```text
+db/migrations/   the schema: one numbered SQL file per change
+db/sample/       sample rows a new database loads (tests don't)
+db/queries/      the test queries: one SQL file each, run by npm test
+docs/schema.md   the database diagram, drawn by npm test
+docs/queries.md  the test queries and their results, written by npm test
+src/screens/     one file per screen; it mounts itself; copy sources.tsx
+src/account.tsx  who is signed in, and only('seller') to guard a screen
+src/db.ts        query(), the same on PGlite and PostgreSQL
+test/            what npm test runs
+```
+
+Next: [how we work](CONTRIBUTING.md).
+
+<details>
+<summary><b>Stuck?</b></summary>
+
+- **git asks for a password:** the repo is private. Install [GitHub CLI](https://cli.github.com) and run `gh auth login`, or use [GitHub Desktop](https://desktop.github.com).
+- **PowerShell blocks npm (Windows):** use Command Prompt, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+- **"The database is open in another program":** stop `npm run dev` first. If nothing is running, delete `data/pglite.lock`.
+- **Port 3000 is busy:** run `PORT=3001 npm run dev`. On Windows, first run `set PORT=3001` (Command Prompt) or `$env:PORT='3001'` (PowerShell), then `npm run dev`.
+- **A real PostgreSQL server:** create a database, then set `DATABASE_URL` the same way as `PORT`, such as `postgres://localhost:5432/bizradar`. Tests never touch it.
+
+</details>
+
+Data from [Open Data BR](https://data.brla.gov), City of Baton Rouge and Parish of East Baton Rouge.

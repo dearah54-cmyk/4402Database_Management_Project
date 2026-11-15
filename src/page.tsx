@@ -1,0 +1,66 @@
+// The frame around every screen: the page title, the menu, who is signed in and the stylesheets.
+// src/screens.ts fills the menu with a link for every screen that exports a title.
+
+import type { Child } from 'hono/jsx';
+import { getContext } from 'hono/context-storage';
+import { raw } from 'hono/html';
+import type { AppEnv } from './db.ts';
+
+/** The menu links. src/screens.ts fills it as the app starts. */
+export const menu: { href: string; title: string }[] = [];
+
+export function Page({ title, children }: { title: string; children?: Child }) {
+  const user = getContext<AppEnv>().var.user;
+  return (
+    <>
+      {raw('<!doctype html>')}
+      <html lang="en">
+        <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <title>{title} · Biz-Radar</title>
+          <link rel="stylesheet" href="/pico.css" />
+          <link rel="stylesheet" href="/style.css" />
+        </head>
+        <body>
+          <header>
+            <nav>
+              <ul>
+                <li>
+                  <strong>Biz-Radar</strong>
+                </li>
+                {menu.map((link) => (
+                  <li>
+                    <a href={link.href}>{link.title}</a>
+                  </li>
+                ))}
+              </ul>
+              <ul>
+                {user ? (
+                  <>
+                    <li>
+                      {user.name} ({user.role})
+                    </li>
+                    <li>
+                      <form method="post" action="/sign-in/out">
+                        <button>Sign out</button>
+                      </form>
+                    </li>
+                  </>
+                ) : (
+                  <li>
+                    <a href="/sign-in">Sign in</a>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          </header>
+          <main>
+            <h1>{title}</h1>
+            {children}
+          </main>
+        </body>
+      </html>
+    </>
+  );
+}

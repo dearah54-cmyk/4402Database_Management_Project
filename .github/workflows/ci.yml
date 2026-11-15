@@ -1,0 +1,67 @@
+# Every pull request: types and tests on PGlite (Linux and Windows) and on PostgreSQL 18.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  pglite:
+    name: Tests on PGlite (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    # A test that hangs fails after 10 minutes instead of using up 6 hours of CI time.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run reset
+      - run: npm test
+      # npm test formats every file and redraws docs/schema.md and docs/queries.md. If that changed
+      # anything, run npm test on your computer and commit what it changed.
+      - name: Files are formatted and docs/schema.md and docs/queries.md are up to date
+        if: runner.os == 'Linux'
+        run: git diff --exit-code
+
+  postgres:
+    name: Tests on PostgreSQL 18
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          # Sort text the way PGlite does (by character code), so ORDER BY gives the same rows on both.
+          POSTGRES_INITDB_ARGS: --lc-collate=C --lc-ctype=C.UTF-8
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # A migration already on main has run on everyone's database, so it must
+      # never change. Make the change in a new migration instead.
+      - name: Migrations already on main are unchanged
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code --diff-filter=MDR HEAD^1 HEAD -- db/migrations
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
