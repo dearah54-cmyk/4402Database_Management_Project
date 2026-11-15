@@ -9,7 +9,9 @@
   "scripts": {
     "dev": "npm install && tsx watch --include \"src/screens/**\" src/server.ts",
     "reset": "npm install && tsx src/reset.ts",
-    "test": "npm install && tsx src/schema.ts --write && prettier --write --log-level warn . && tsc && tsx --test --test-concurrency=1 \"test/**/*.test.ts\""
+    "queries": "npm install && tsx src/queries.ts",
+    "report": "npm install && tsx src/participation.ts --write",
+    "test": "npm install && tsx src/schema.ts --write && tsx src/queries.ts --write && prettier --write --log-level warn . && tsc && tsx --test --test-concurrency=1 \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",

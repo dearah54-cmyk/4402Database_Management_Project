@@ -49,6 +49,12 @@ Stuck for more than a day? Say so in the group chat.
 
 SQL style: lowercase, `snake_case`, singular table names, and `id integer generated always as identity primary key`. Call it `account`, not `user` (a reserved word). Use `timestamptz` for moments and `date` for days, passed as text such as `'2026-12-01'`.
 
+## Add a test query
+
+- Add `db/queries/01_name.sql`. Its first line asks the question as a comment (`-- Which businesses opened this year?`). Under it goes one SQL statement.
+- End with `order by`, so the result always comes back in the same order.
+- `npm test` runs every query on the sample rows and writes `docs/queries.md`. Commit it.
+
 ## Who is signed in
 
 - `c.var.user` is the signed-in person (`id`, `name`, `role`), or `undefined` if nobody is. The sample people (one per role) sign in at `/sign-in`.
