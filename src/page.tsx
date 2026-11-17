@@ -1,4 +1,4 @@
-// The frame around every screen: the page title, the menu, who is signed in and the stylesheets.
+// The frame around every screen: the page title, the top strip (mark, menu, search, who is signed in) and the stylesheets.
 // src/screens.ts fills the menu with a link for every screen that exports a title.
 
 import type { Child } from 'hono/jsx';
@@ -15,20 +15,23 @@ export function Page({ title, children }: { title: string; children?: Child }) {
   return (
     <>
       {raw('<!doctype html>')}
-      <html lang="en">
+      <html lang="en" data-theme="dark">
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{title} · Biz-Radar</title>
           <link rel="stylesheet" href="/pico.css" />
           <link rel="stylesheet" href="/style.css" />
+          <link rel="stylesheet" href="/theme.css" />
         </head>
         <body>
           <header>
             <nav>
               <ul>
                 <li>
-                  <strong>Biz-Radar</strong>
+                  <a href="/numbers">
+                    <strong>Biz-Radar</strong>
+                  </a>
                 </li>
                 {menu
                   .filter((link) => !link.roles || (user && link.roles.includes(user.role)))
@@ -38,6 +41,12 @@ export function Page({ title, children }: { title: string; children?: Child }) {
                     </li>
                   ))}
               </ul>
+              <form method="get" action="/businesses" role="search">
+                <label>
+                  Search&gt;
+                  <input type="search" name="q" aria-label="Search businesses by name" />
+                </label>
+              </form>
               <ul>
                 {user ? (
                   <>

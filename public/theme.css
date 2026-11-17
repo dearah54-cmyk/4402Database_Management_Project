@@ -1,0 +1,245 @@
+/* The ref.lookit.space look: near-black, amber, TempleOS's 8x8 font at 16px and 32px. Loaded after pico.css and style.css.
+   Pico is restyled through its own variables; the rest is a few rules. One colour per kind of thing, always beside its word:
+   open --note, closed --warn, new --key, numbers --accent, links --link. */
+@font-face {
+  font-family: Temple8;
+  src: url(/temple8.woff) format('woff');
+  font-display: block;
+}
+
+:root {
+  --bg: #07090a;
+  --fg: #d6dde1;
+  --muted: #7c868c;
+  --accent: #ffb000;
+  --line: #2a3034;
+  --link: #99e6ff;
+  --warn: #ff6b4a;
+  --note: #6fdc8c;
+  --key: #d2ff3c;
+  --silver: #c9d1d6;
+  --bronze: #d08a4a;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --temple: Temple8, var(--mono);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --pico-font-family: var(--mono);
+  --pico-font-size: 15px;
+  --pico-line-height: 1.5;
+  --pico-border-radius: 0;
+  --pico-background-color: var(--bg);
+  --pico-color: var(--fg);
+  --pico-muted-color: var(--muted);
+  --pico-muted-border-color: var(--line);
+  --pico-table-border-color: var(--line);
+  --pico-table-row-stripped-background-color: transparent;
+  --pico-primary: var(--link);
+  --pico-primary-underline: transparent;
+  --pico-primary-hover: var(--fg);
+  --pico-primary-hover-underline: var(--fg);
+  --pico-primary-focus: rgba(255, 176, 0, 0.4);
+  --pico-primary-background: var(--bg);
+  --pico-primary-border: var(--muted);
+  --pico-primary-hover-background: var(--bg);
+  --pico-primary-hover-border: var(--accent);
+  --pico-primary-inverse: var(--fg);
+  --pico-h1-color: var(--accent);
+  --pico-h2-color: var(--fg);
+  --pico-h3-color: var(--fg);
+  --pico-h4-color: var(--fg);
+  --pico-h5-color: var(--fg);
+  --pico-h6-color: var(--fg);
+  --pico-del-color: var(--warn);
+  --pico-ins-color: var(--note);
+  --pico-mark-background-color: transparent;
+  --pico-mark-color: var(--accent);
+  --pico-code-background-color: var(--line);
+  --pico-code-color: var(--fg);
+  --pico-form-element-background-color: var(--bg);
+  --pico-form-element-border-color: var(--muted);
+  --pico-form-element-color: var(--fg);
+  --pico-form-element-placeholder-color: var(--muted);
+  --pico-form-element-active-background-color: var(--bg);
+  --pico-form-element-active-border-color: var(--accent);
+  --pico-form-element-focus-color: rgba(255, 176, 0, 0.4);
+  --pico-form-element-selected-background-color: var(--line);
+  --pico-accordion-border-color: var(--line);
+  --pico-accordion-active-summary-color: var(--accent);
+  --pico-accordion-close-summary-color: var(--fg);
+  --pico-accordion-open-summary-color: var(--muted);
+}
+
+/* The 8x8 font: only the brand, the menu, headings and the big numbers, only at 16px and 32px. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+figcaption,
+header nav li a,
+.tiles strong {
+  font-family: var(--temple);
+  font-weight: 400;
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
+}
+h1 {
+  font-size: 32px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+h2,
+h3,
+h4,
+h5,
+h6,
+figcaption,
+header nav li a {
+  font-size: 16px;
+  line-height: 1.25;
+}
+[type='search'],
+[role='search'] {
+  --pico-border-radius: 0;
+}
+
+/* The top strip: the mark, the menu, Search>, then who is signed in. It stays on the page's dark ground. */
+header nav {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.5rem 2ch;
+}
+header nav ul,
+header nav ul:first-of-type,
+header nav ul:last-of-type {
+  flex-wrap: wrap;
+  gap: 0.25rem 2ch;
+  margin: 0;
+}
+header nav ul:last-of-type {
+  margin-left: auto;
+}
+header nav li {
+  padding: 0;
+}
+header nav li a {
+  margin: 0;
+  padding: 0;
+}
+header nav ul:first-of-type li:first-child a {
+  padding: 0 0.5ch;
+  background: var(--accent);
+  color: var(--bg);
+}
+header nav ul:first-of-type li:first-child strong {
+  font-weight: 400;
+}
+/* [role='search'] below: Pico's own rules for it are more specific than a bare tag. */
+header form[role='search'] {
+  display: flex;
+  flex: 1 1 22ch;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+header label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1ch;
+  margin: 0;
+  color: var(--accent);
+  white-space: nowrap;
+}
+header form[role='search'] input[type='search'] {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0.125rem 0.5ch;
+  border: 0;
+  border-bottom: 2px solid var(--muted);
+  background-image: none;
+  background-color: transparent;
+}
+header form[role='search'] input[type='search']:focus {
+  border-bottom-color: var(--accent);
+}
+header button {
+  margin: 0;
+  padding: 0 0.5ch;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+/* A row of buttons that belong together: <div class="actions">, each button directly in it. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2ch;
+  margin-bottom: var(--pico-spacing);
+}
+.actions > * {
+  margin: 0;
+}
+
+/* Numbers: charts two to a row on a wide screen, tiles across the whole width. */
+.numbers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem 2ch;
+}
+.numbers figure {
+  min-width: 0;
+}
+.numbers figure[data-chart='tiles'] {
+  grid-column: 1 / -1;
+}
+@media (min-width: 1024px) {
+  .numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+figure figcaption {
+  color: var(--fg);
+}
+figure details {
+  overflow-x: auto;
+}
+figure svg {
+  display: block;
+}
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 4ch;
+}
+.tiles div {
+  min-width: 0;
+}
+.tiles strong {
+  display: block;
+  color: var(--accent);
+  font-size: 32px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.tiles small {
+  display: block;
+  color: var(--muted);
+}
+
+/* On a phone a wide table scrolls inside its own box, never the whole page. */
+@media (max-width: 800px) {
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}
