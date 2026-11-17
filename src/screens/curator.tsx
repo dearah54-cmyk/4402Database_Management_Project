@@ -15,9 +15,9 @@
 // Nothing is deleted. A business is closed or merged, and a suggestion or claim is rejected.
 // Every change to a business sets edited_at, so a re-import keeps the curator's work.
 //
-// A merge sets merged_into_id on the business that goes away. We refuse to merge a business
-// that other businesses were already merged into: merge those into the one you keep first.
-// That way a merged business always points straight at a business that is still there.
+// A merge sets merged_into_id on the business that goes away. Businesses that were already
+// merged into it are moved to the one we keep. That way a merged business always points
+// straight at a business that is still there.
 
 import { Hono, type Context } from 'hono';
 import { only, type Role } from '../account.tsx';
@@ -357,10 +357,15 @@ curator.post(`${id}/close`, async (c) => {
   const date = String((await c.req.parseBody()).closed_on ?? '').trim();
   return change(c, async (tx) => {
     // A date such as 2026-02-30 looks right but is not a day: a round trip through Date shows it.
+    // Date.parse gives NaN for a month such as 13, and year 0000 is a date PostgreSQL refuses.
+    const time = Date.parse(`${date}T00:00:00Z`);
     const valid =
       /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-      new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date;
+      date >= '0001-01-01' &&
+      !Number.isNaN(time) &&
+      new Date(time).toISOString().slice(0, 10) === date;
     if (!valid) throw new Stop('Enter the closing date as year-month-day.', 422);
+    if (date > today()) throw new Stop('Enter a closing date no later than today.', 422);
     const business = await lockBusiness(tx, businessId);
     if (business.status === 'closed') throw new Stop('That business is already closed.', 409);
     await tx.query(
@@ -413,16 +418,11 @@ curator.post(`${id}/merge`, async (c) => {
     if (keeper.merged_into_id) {
       throw new Stop(`Business ${into} has itself been merged into another. Keep that one.`, 422);
     }
-    const [children] = await tx.query<{ count: number }>(
-      'select count(*) as count from business where merged_into_id = $1',
-      [businessId],
+    // Businesses already merged into this one now point at the one we keep.
+    await tx.query(
+      'update business set merged_into_id = $2, edited_at = now() where merged_into_id = $1',
+      [businessId, into],
     );
-    if (children.count > 0) {
-      throw new Stop(
-        'Other businesses were merged into this one. Merge them into the one you keep first.',
-        422,
-      );
-    }
     await tx.query('update business set merged_into_id = $2, edited_at = now() where id = $1', [
       businessId,
       into,

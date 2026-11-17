@@ -375,6 +375,12 @@ test('closing writes a status change by this curator; closing again is refused; 
   const bad = await post(`/curator/businesses/${shop}/close`, { closed_on: '2026-02-30' });
   assert.equal(bad.status, 422);
   assert.equal((await post(`/curator/businesses/${shop}/close`, { closed_on: '' })).status, 422);
+  for (const closed_on of ['2026-13-01', '2026-00-10', '0000-01-01']) {
+    assert.equal((await post(`/curator/businesses/${shop}/close`, { closed_on })).status, 422);
+  }
+  const future = await post(`/curator/businesses/${shop}/close`, { closed_on: '9999-12-31' });
+  assert.equal(future.status, 422);
+  assert.match(await future.text(), /no later than today/);
   assert.equal((await row('select status from business where id = $1', [shop])).status, 'open');
 
   const res = await post(`/curator/businesses/${shop}/close`, { closed_on: '2026-10-31' });
@@ -445,11 +451,12 @@ test('every merge refusal, then a merge that works', async () => {
 
   await refused(await merge(a, String(c)), 409, /already been merged/);
   await refused(await merge(c, String(a)), 422, /itself been merged/);
-  await refused(await merge(b, String(c)), 422, /merged into this one/);
-  assert.equal(
-    (await row('select merged_into_id from business where id = $1', [b])).merged_into_id,
-    null,
-  );
+  // Merging b into c moves a along with it, so a points straight at c.
+  assert.equal((await merge(b, String(c))).status, 303);
+  const after = await row('select merged_into_id from business where id = $1', [b]);
+  assert.equal(after.merged_into_id, c);
+  const moved = await row('select merged_into_id from business where id = $1', [a]);
+  assert.equal(moved.merged_into_id, c);
 
   // A merged business has no edit page, and cannot be changed.
   assert.equal((await get(`/curator/businesses/${a}`)).status, 404);
