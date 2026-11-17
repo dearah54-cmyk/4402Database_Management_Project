@@ -145,3 +145,32 @@ test('an API that answers with an error, or with something that is not a list, i
       : fakeApi()(input)) as typeof fetch;
   await assert.rejects(importFromApi(db, { fetch: second, log: () => {} }), /businesses.*500/);
 });
+
+test('a business from the Business dataset that a curator closed stays closed after a re-import', async () => {
+  await db.exec(
+    `update business set status = 'closed', closed_on = '2026-11-02', edited_at = now()
+     where address_id = '2000' and account_number is null`,
+  );
+  await importFromApi(db, { fetch: fakeApi(), log: () => {} });
+  const [row] = await db.query<{ status: string; closed_on: string }>(
+    "select status, closed_on from business where address_id = '2000' and account_number is null",
+  );
+  assert.deepEqual(row, { status: 'closed', closed_on: '2026-11-02' });
+});
+
+test('a re-import after a curator reopens a registration adds no repeated status row', async () => {
+  // Registration 5 is closed in the data, so the import closes it again.
+  await db.exec(
+    `update business set status = 'open', closed_on = null, edited_at = now()
+     where account_number = '00000005'`,
+  );
+  await db.exec(
+    `insert into status_change (business_id, status, changed_on)
+     select id, 'open', '2026-11-17' from business where account_number = '00000005'`,
+  );
+  await importFromApi(db, { fetch: fakeApi(), log: () => {} });
+  const repeated = await db.query(
+    `select business_id from status_change group by business_id, status, changed_on having count(*) > 1`,
+  );
+  assert.equal(repeated.length, 0);
+});

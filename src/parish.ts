@@ -232,7 +232,7 @@ const FIELDS = ['source_id', 'industry_id', ...Object.keys(COLUMNS)];
 const TYPES: Record<string, string> = { source_id: 'integer', industry_id: 'integer', ...COLUMNS };
 
 // A curator who edited a business (edited_at is set) owns its name, legal name, address, phone,
-// website, industry and home-based flag (the fields the curator screens edit), so a re-import leaves those alone. It still updates the status and the dates.
+// website, industry and home-based flag (the fields the curator screens edit), so a re-import leaves those alone. A registration's status and dates still follow the parish data.
 // merged_into_id is a curator's too, so an import never writes it.
 const CURATOR_OWNS = new Set([
   'name',
@@ -249,19 +249,27 @@ const CURATOR_OWNS = new Set([
   'website',
   'industry_id',
 ]);
-const UPDATE = FIELDS.map((f) =>
-  CURATOR_OWNS.has(f)
-    ? `${f} = case when business.edited_at is null then excluded.${f} else business.${f} end`
-    : `${f} = excluded.${f}`,
-).join(', ');
-const upsert = (conflict: string) =>
+const update = (fields: string[]) =>
+  fields
+    .map((f) =>
+      CURATOR_OWNS.has(f)
+        ? `${f} = case when business.edited_at is null then excluded.${f} else business.${f} end`
+        : `${f} = excluded.${f}`,
+    )
+    .join(', ');
+const upsert = (conflict: string, updated = FIELDS) =>
   `insert into business (${FIELDS.join(', ')})
    select ${FIELDS.join(', ')}
    from jsonb_to_recordset($1::jsonb) as r(${FIELDS.map((f) => `${f} ${TYPES[f]}`).join(', ')})
-   ${conflict} do update set ${UPDATE}
+   ${conflict} do update set ${update(updated)}
    returning id, account_number, status, opened_on, closed_on`;
 const UPSERT_REGISTRATION = upsert('on conflict (account_number)');
-const UPSERT_BUSINESS = upsert('on conflict (source_id, address_id) where account_number is null');
+// The Business dataset never says whether a business is open or closed, so a re-import
+// keeps the status and dates we hold (a curator may have closed it).
+const UPSERT_BUSINESS = upsert(
+  'on conflict (source_id, address_id) where account_number is null',
+  FIELDS.filter((f) => !['status', 'opened_on', 'closed_on'].includes(f)),
+);
 
 // One statement saves this many rows. PostgreSQL stops two changes to one row inside a single
 // statement, so a batch never holds the same business twice (see lastOfEach).
@@ -404,14 +412,19 @@ export async function importParish(
         if (history.length > 0) {
           await tx.query(
             `insert into status_change (business_id, status, changed_on)
+             -- Oldest first, and opening before closing on one day, so ids follow the history.
              select business_id, status, changed_on
-             from jsonb_to_recordset($1::jsonb) as r(business_id integer, status text, changed_on date)`,
+             from jsonb_to_recordset($1::jsonb) as r(business_id integer, status text, changed_on date)
+             where not exists (select 1 from status_change s
+                               where s.business_id = r.business_id and s.status = r.status
+                                 and s.changed_on = r.changed_on)
+             order by r.business_id, r.changed_on, r.status desc`,
             [JSON.stringify(history)],
           );
         }
       }
     }
-    // The duplicates list reads saved pairs (migration 008), so find them again for the new rows.
+    // The duplicates list reads saved pairs (migration 007), so find them again for the new rows.
     // Counting the rows first lets PostgreSQL plan the long query well: it has no idea how big the table is yet.
     await tx.exec('analyze business');
     await tx.exec('select refresh_duplicate_pairs()');
