@@ -4,7 +4,12 @@ import { openDb } from './db.ts';
 import { loadSamples, migrate } from './migrate.ts';
 
 const url = process.env.DATABASE_URL;
-if (url && !['localhost', '127.0.0.1'].includes(new URL(url).hostname)) {
+// Only a postgres:// address can be another computer. Anything else is a folder or memory on this one.
+if (
+  url &&
+  /^postgres(ql)?:\/\//.test(url) &&
+  !['localhost', '127.0.0.1'].includes(new URL(url).hostname)
+) {
   throw new Error('npm run reset only wipes a database on this computer.');
 }
 
