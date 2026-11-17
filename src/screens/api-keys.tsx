@@ -36,7 +36,9 @@ apiKeys.get('/', async (c) => c.html(await keysPage(c.var.db, c.var.user!.id, c.
 
 apiKeys.post('/', async (c) => {
   const user = c.var.user!;
-  const name = String((await c.req.parseBody()).name ?? '').trim();
+  const name = String((await c.req.parseBody()).name ?? '')
+    .replaceAll('\0', '')
+    .trim();
   const made = newApiKey();
   try {
     await asUser(c.var.db, user.id, (tx) =>

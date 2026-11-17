@@ -91,7 +91,7 @@ const param = (c: Context, name: string) => c.req.query(name) || undefined;
 
 /** A whole number of 1 to 9 digits, so it fits a PostgreSQL integer. */
 function wholeNumber(name: string, value: string): number {
-  if (!/^[0-9]{1,9}$/.test(value)) throw bad(name, 'must be a whole number.');
+  if (!/^[0-9]{1,9}$/.test(value)) throw bad(name, 'must be a whole number of 1 to 9 digits.');
   return Number(value);
 }
 

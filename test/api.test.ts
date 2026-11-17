@@ -199,6 +199,7 @@ test('a bad parameter is a 400 that names it', async () => {
     ['near=abc', 'near'],
     [`near=${nowhere}`, 'near'],
     ['near=999999', 'near'],
+    ['near=99999999999', 'near'],
     [`near=${centre}&miles=abc`, 'miles'],
     [`near=${centre}&miles=0`, 'miles'],
     [`near=${centre}&miles=26`, 'miles'],
@@ -210,6 +211,7 @@ test('a bad parameter is a 400 that names it', async () => {
     const { status, body } = await json(`/api/businesses?${query}`);
     assert.equal(status, 400, query);
     assert.match(body.error, new RegExp(`^${name} `), query);
+    if (query === 'near=99999999999') assert.match(body.error, /1 to 9 digits/);
   }
 });
 

@@ -198,3 +198,9 @@ test('another developer cannot revoke a key, and an unknown id is a 404', async 
   assert.equal((await submit('/api-keys/999999/revoke')).status, 404);
   assert.equal((await submit('/api-keys/99999999999/revoke')).status, 404);
 });
+
+test('a NUL character in a key name is dropped, not a 500', async () => {
+  const res = await submit('/api-keys', { name: 'a\0b' });
+  assert.equal(res.status, 200);
+  assert.match(await page(), />ab</);
+});
