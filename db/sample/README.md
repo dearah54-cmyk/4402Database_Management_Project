@@ -97,6 +97,6 @@ Filled is the share of all rows, not only the sample. Keep? is a suggestion for 
 
 On 2026-11-14, from `https://data.brla.gov/resource/xw6s-bcqm.csv` (offsets 0 and 50000) and `https://data.brla.gov/resource/nx5f-3fxd.csv` (offset 0), each with `$limit=50000&$order=:id`. Row counts matched `$select=count(*)` (80,882 and 14,178). Rows are copied as the API gave them, with its field names as the header. The rules are in the first table; evenly spaced means row `floor(i * n / m)` of the `n` sorted rows, for `i` from 0 to `m - 1`.
 
-`.sql` files in this folder load into a new database by themselves; these `.csv` files wait for the importer.
+A new database loads everything in this folder by itself: the `.sql` files as they are, and the two `.csv` files through `src/parish.ts`, which cleans them (see its comments). `npm run reset` loads them again. Tests start empty.
 
 Data from Open Data BR, City of Baton Rouge and Parish of East Baton Rouge.
