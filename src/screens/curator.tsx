@@ -528,7 +528,8 @@ curator.get('/duplicates', async (c) => {
     <Page title="Possible duplicates">
       <p>
         These look like one business listed twice. Keep one: the other is merged into it and no
-        longer shows in the directory.
+        longer shows in the directory. The pairs are found when the parish data is imported, so a
+        business added or changed here shows in a pair after the next import.
       </p>
       {found.length === 0 && <p>No duplicates found.</p>}
       {found.slice(0, size).map((row) => {
