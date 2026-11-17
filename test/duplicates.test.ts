@@ -25,8 +25,13 @@ async function add(name: string, fields: Record<string, unknown> = {}): Promise<
   );
   return id;
 }
-const candidates = () =>
-  db.query<Pair>('select * from duplicate_candidate order by score desc, business_id, other_id');
+// The view reads pairs that an import saves (migration 008). These tests add rows with plain SQL, so they save the pairs themselves.
+const candidates = async () => {
+  await db.exec('select refresh_duplicate_pairs()');
+  return db.query<Pair>(
+    'select * from duplicate_candidate order by score desc, business_id, other_id',
+  );
+};
 const sameness = async (a: string, b: string) =>
   (await db.query<{ s: number }>('select similarity($1, $2) as s', [a, b]))[0].s;
 
@@ -36,10 +41,13 @@ test('two businesses with the same address id, or the same phone, are a pair', a
   await add('NOT THE SAME BUILDING', { address_id: '101' });
   const one = await add('ONE PHONE', { phone: '225-555-0100' });
   const two = await add('ANOTHER PHONE', { phone: '225-555-0100', zip: '70801' });
+  // One building often holds different businesses, so a same-address pair scores by how alike the names are.
+  const alike = await sameness('ALPHA SHOP', 'COMPLETELY DIFFERENT NAME');
   assert.deepEqual(await candidates(), [
-    { business_id: shop, other_id: other, reason: 'same address id', score: 1 },
     { business_id: one, other_id: two, reason: 'same phone', score: 1 },
+    { business_id: shop, other_id: other, reason: 'same address id', score: alike },
   ]);
+  assert.ok(alike < 0.3);
   await db.exec('delete from business');
 });
 
@@ -139,7 +147,11 @@ test('the sample gives pairs for every reason, in the order callers sort by', as
     ['same address id', 'same phone', 'similar name, same ZIP'],
   );
   assert.ok(all.every((r) => r.n > 0));
-  assert.deepEqual([all[0].low, all[0].high, all[1].low, all[1].high], [1, 1, 1, 1]);
+  assert.deepEqual([all[1].low, all[1].high], [1, 1], 'a shared phone scores 1');
+  assert.ok(
+    all[0].low >= 0 && all[0].high <= 1 && all[0].low < all[0].high,
+    'a shared address scores by name',
+  );
   assert.ok(all[2].low > 0.6 && all[2].high < 1.0001);
   assert.equal(
     (await db.query('select 1 from duplicate_candidate where business_id >= other_id')).length,
@@ -183,4 +195,26 @@ test('the shortcut for similar names finds exactly the pairs a full comparison f
        and a.address_id is distinct from b.address_id and a.phone is distinct from b.phone`,
   );
   assert.ok(n > 0, 'some of the pairs are found by name alone');
+});
+
+test('the view reads saved pairs, and still hides a merge at once', async () => {
+  // The sample's opening and closing days refer to its businesses.
+  await db.exec('delete from status_change; delete from business');
+  const a = await add('SAVED PAIR SHOP', { phone: '225-555-0111' });
+  const b = await add('ANOTHER NAME', { phone: '225-555-0111' });
+  await db.exec('select refresh_duplicate_pairs()');
+  const add2 = await add('ADDED AFTER THE REFRESH', { phone: '225-555-0111' });
+  const ids = async () =>
+    (await db.query<Pair>('select * from duplicate_candidate order by 1, 2')).map(
+      (p) => `${p.business_id}-${p.other_id}`,
+    );
+  assert.deepEqual(await ids(), [`${a}-${b}`], 'a business added later waits for the next refresh');
+  await db.exec('select refresh_duplicate_pairs()');
+  assert.equal((await ids()).length, 3);
+  await db.query('update business set merged_into_id = $1 where id = $2', [a, add2]);
+  assert.deepEqual(await ids(), [`${a}-${b}`], 'a merge needs no refresh');
+  await db.query('update business set merged_into_id = null where id = $1', [add2]);
+  assert.equal((await ids()).length, 3, 'and an undone merge comes back');
+  await db.exec('delete from business');
+  assert.equal((await ids()).length, 0, 'deleting a business deletes its pairs');
 });

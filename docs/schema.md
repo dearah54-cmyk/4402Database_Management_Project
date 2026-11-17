@@ -13,6 +13,8 @@ erDiagram
   "account" ||..o{ "claim" : "account_id"
   "business" ||..o{ "claim" : "business_id"
   "account" |o..o{ "claim" : "decided_by_id"
+  "business" ||--o{ "duplicate_pair" : "business_id"
+  "business" ||--o{ "duplicate_pair" : "other_id"
   "lead_list" ||..o{ "lead" : "account_id, lead_list_id"
   "business" ||..o{ "lead" : "business_id"
   "workspace" ||..o{ "lead_list" : "account_id, workspace_id"
@@ -87,6 +89,12 @@ erDiagram
     integer decided_by_id FK "the curator; set together with decided_at when the status is not pending"
     timestamptz decided_at
     timestamptz created_at
+  }
+  "duplicate_pair" {
+    integer business_id PK, FK
+    integer other_id PK, FK
+    text reason
+    real score
   }
   "industry" {
     integer id PK
