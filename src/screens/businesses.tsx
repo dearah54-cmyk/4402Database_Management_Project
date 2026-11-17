@@ -1,26 +1,20 @@
 // Businesses: the public directory. Anyone may search it and read a business, signed in or not.
 //
-//   GET /businesses       the search: name, industry, ZIP, and a box to include businesses outside the parish
-//   GET /businesses/:id   one business, with everything we hold about it
+//   GET /businesses       the search: name, industry, ZIP, a box to include businesses outside the
+//                         parish, and ?near=<business id>&miles=<1 to 25> for businesses close to one
+//   GET /businesses/:id   one business, with everything we hold about it, the businesses near it,
+//                         and, for a signed-in person, a link to what their role can do with it
 //
-// Nobody edits here. The curator's edit, close and merge screens come later.
+// Nobody edits here. Each role's own screen does that, and the business page links to it.
+// The search itself is in src/search.ts, which the API and the command line share.
 
 import { Hono } from 'hono';
 import type { Child } from 'hono/jsx';
+import type { Role } from '../account.tsx';
 import type { AppEnv } from '../db.ts';
 import { Pager, paging } from '../list.tsx';
 import { Page } from '../page.tsx';
-
-type Row = {
-  id: number;
-  name: string;
-  street: string | null;
-  zip: string | null;
-  status: string;
-  opened_on: string | null;
-  industry: string | null;
-  naics_code: string | null;
-};
+import { searchBusinesses, type BusinessRow } from '../search.ts';
 
 type Industry = {
   id: number;
@@ -42,26 +36,27 @@ businesses.get('/', async (c) => {
   const industry = /^[0-9]{1,9}$/.test(industryText) ? Number(industryText) : undefined;
   const outside = c.req.query('outside') === 'on';
 
-  // The WHERE is built from fixed pieces. Every value reaches SQL as a $ parameter.
-  const params: unknown[] = [];
-  const param = (value: unknown) => `$${params.push(value)}`;
-  const where = ['b.merged_into_id is null'];
-  if (!outside) where.push('b.in_parish');
-  // \, % and _ typed into the search box are plain characters, not wildcards.
-  if (q) where.push(`b.name ilike '%' || ${param(q.replace(/[\\%_]/g, '\\$&'))} || '%'`);
-  if (industry !== undefined) where.push(`b.industry_id = ${param(industry)}`);
-  if (zip) where.push(`b.zip like ${param(zip)} || '%'`);
-  // The best matches first when searching, by name otherwise. Asking for size + 1 rows tells us
-  // whether a next page exists, without counting.
-  const order = q ? `word_similarity(${param(q)}, b.name) desc, b.name, b.id` : 'b.name, b.id';
-  const found = await c.var.db.query<Row>(
-    `select b.id, b.name, b.street, b.zip, b.status, b.opened_on, i.name as industry, i.naics_code
-     from business b
-     left join industry i on i.id = b.industry_id
-     where ${where.join(' and ')}
-     order by ${order}
-     limit ${param(size + 1)} offset ${param(offset)}`,
-    params,
+  // ?near= is the id of a business that has a point. Any other value, or a business with no
+  // point, is no filter. ?miles= is a whole number from 1 to 25, and 1 when it is missing.
+  const nearText = c.req.query('near') ?? '';
+  const [center] = /^[0-9]{1,9}$/.test(nearText)
+    ? await c.var.db.query<{ id: number; name: string; latitude: number; longitude: number }>(
+        'select id, name, latitude, longitude from business where id = $1 and latitude is not null',
+        [Number(nearText)],
+      )
+    : [];
+  const miles = Math.min(25, Math.max(1, Math.floor(Number(c.req.query('miles'))) || 1));
+
+  const { rows, more } = await searchBusinesses(
+    c.var.db,
+    {
+      q,
+      industry,
+      zip,
+      outside,
+      near: center && { lat: center.latitude, lon: center.longitude, miles },
+    },
+    { size, offset },
   );
   const industries = await c.var.db.query<Industry>(
     'select id, naics_code, name, group_name from industry order by group_name is null, group_name, name is null, name, naics_code',
@@ -70,6 +65,18 @@ businesses.get('/', async (c) => {
     <Page title="Businesses">
       <p>Every business registered in East Baton Rouge Parish.</p>
       <form method="get" role="search">
+        {center && (
+          <>
+            <input type="hidden" name="near" value={String(center.id)} />
+            <label>
+              Miles from {center.name}
+              <input name="miles" type="number" min="1" max="25" value={String(miles)} />
+            </label>
+            <p>
+              <a href={withoutNear(c.req.url)}>Search everywhere again</a>
+            </p>
+          </>
+        )}
         <label>
           Name
           <input type="search" name="q" value={q} placeholder="Search by name" />
@@ -111,10 +118,11 @@ businesses.get('/', async (c) => {
             <th>Street and ZIP</th>
             <th>Status</th>
             <th>Opened</th>
+            {center && <th>Miles</th>}
           </tr>
         </thead>
         <tbody>
-          {found.slice(0, size).map((b) => (
+          {rows.map((b) => (
             <tr>
               <td>
                 <a href={`/businesses/${b.id}`}>{b.name}</a>
@@ -123,25 +131,24 @@ businesses.get('/', async (c) => {
               <td>{[b.street, b.zip].filter(Boolean).join(', ')}</td>
               <td>{b.status}</td>
               <td>{b.opened_on}</td>
+              {center && <td>{b.miles?.toFixed(2)}</td>}
             </tr>
           ))}
         </tbody>
       </table>
-      {found.length === 0 && <p>No businesses found.</p>}
-      <Pager page={page} more={found.length > size} />
+      {rows.length === 0 && <p>No businesses found.</p>}
+      <Pager page={page} more={more} />
     </Page>,
   );
 });
 
-type Detail = Row & {
+type Detail = BusinessRow & {
   legal_name: string | null;
   closed_on: string | null;
   group_name: string | null;
   city: string | null;
   state: string | null;
   address_id: string | null;
-  latitude: number | null;
-  longitude: number | null;
   phone: string | null;
   website: string | null;
   home_based: boolean | null;
@@ -169,6 +176,21 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
     [Number(c.req.param('id'))],
   );
   if (!b) return c.notFound();
+  // The 10 closest other businesses within a mile. The business is its own nearest, so ask for 11.
+  // A business outside the parish looks among its own kind: outside ones are hidden by default.
+  const nearby =
+    b.latitude === null || b.longitude === null
+      ? undefined
+      : (
+          await searchBusinesses(
+            c.var.db,
+            { outside: !b.in_parish, near: { lat: b.latitude, lon: b.longitude, miles: 1 } },
+            { size: 11, offset: 0 },
+          )
+        ).rows
+          .filter((other) => other.id !== b.id)
+          .slice(0, 10);
+  const user = c.var.user;
   const yesNo = (value: boolean | null) => (value === null ? '' : value ? 'Yes' : 'No');
   const fields: [string, Child][] = [
     ['Status', b.status],
@@ -226,12 +248,77 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
           </tr>
         </tbody>
       </table>
+      {user && (
+        <>
+          <h2>What you can do</h2>
+          {actions[user.role](b.id)}
+        </>
+      )}
+      {nearby && (
+        <>
+          <h2>Nearby</h2>
+          {nearby.length === 0 ? (
+            <p>No other businesses within 1 mile.</p>
+          ) : (
+            <ul>
+              {nearby.map((other) => (
+                <li>
+                  <a href={`/businesses/${other.id}`}>{other.name}</a>
+                  {other.street && `, ${other.street}`} ({other.miles?.toFixed(2)} miles)
+                </li>
+              ))}
+            </ul>
+          )}
+          <p>
+            <a href={`/businesses?near=${b.id}&miles=1`}>See all nearby</a>
+          </p>
+        </>
+      )}
       <p>
         <a href="/businesses">Back to search</a>
       </p>
     </Page>,
   );
 });
+
+/** What each role can do with a business, and where. The role's own screen does the work. */
+const actions: Record<Role, (id: number) => Child> = {
+  curator: (id) => (
+    <p>
+      <a href={`/curator/businesses/${id}`}>Edit, close or merge</a>
+    </p>
+  ),
+  contributor: (id) => (
+    <p>
+      <a href={`/suggest/new?business=${id}`}>Suggest a fix</a>
+    </p>
+  ),
+  owner: (id) => (
+    <p>
+      <a href={`/my-business/claim?business=${id}`}>Claim this business</a>
+    </p>
+  ),
+  seller: (id) => (
+    <form method="post" action="/lead-lists/leads">
+      <input type="hidden" name="business_id" value={String(id)} />
+      <p>
+        <button>Save as a lead</button>
+      </p>
+    </form>
+  ),
+  developer: (id) => (
+    <p>
+      <a href={`/api/businesses/${id}`}>Get it from the API</a>
+    </p>
+  ),
+};
+
+/** This address with the distance filter taken off, and every other filter kept, back on page 1. */
+function withoutNear(url: string): string {
+  const params = new URL(url).searchParams;
+  for (const name of ['near', 'miles', 'page']) params.delete(name);
+  return `?${params}`;
+}
 
 /**
  * The industries grouped by group name, in order; a code with no group goes under "Other".
