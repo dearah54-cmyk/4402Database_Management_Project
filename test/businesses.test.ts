@@ -101,7 +101,7 @@ const [{ id: insurance }] = await db.query<{ id: number }>(
   "select id from industry where naics_code = '524000'",
 );
 
-test('anyone may open the list, and the menu and the home page lead to it', async () => {
+test('anyone may open the list, and the menu leads to it; the home page is Numbers', async () => {
   const res = await app.request('/businesses');
   assert.equal(res.status, 200);
   const html = await res.text();
@@ -109,15 +109,16 @@ test('anyone may open the list, and the menu and the home page lead to it', asyn
   assert.match(html, /ABC CAFETERIA/);
   const home = await app.request('/');
   assert.equal(home.status, 302);
-  assert.equal(home.headers.get('location'), '/businesses');
+  assert.equal(home.headers.get('location'), '/numbers');
 });
 
-test('the list is by name, parish businesses only', async () => {
+test('the list is by name, open parish businesses only', async () => {
   const names = [
     ...rows(await get('/businesses?q=&industry=&zip=')),
     ...rows(await get('/businesses?page=2')),
   ];
-  assert.equal(names.length, 60 + 5 + 2);
+  // 60 + 5 + 2, less the one closed business.
+  assert.equal(names.length, 60 + 5 + 2 - 1);
   assert.deepEqual(names, [...names].sort());
   assert.ok(!names.includes('CAFE IN CHICAGO'));
 });
@@ -134,7 +135,7 @@ test('the search finds by name, best match first, and ignores case', async () =>
 });
 
 test('the industry filter', async () => {
-  const html = await get(`/businesses?industry=${insurance}`);
+  const html = await get(`/businesses?industry=${insurance}&closed=on`);
   assert.deepEqual(rows(html), ['RABENHORST LIFE INS']);
   assert.match(html, new RegExp(`<option value="${insurance}" selected`));
   assert.match(html, /<optgroup label="Finance and Insurance">/);
@@ -147,7 +148,35 @@ test('a code with no name is in the industry list too, and filters', async () =>
   const html = await get(`/businesses?industry=${id}`);
   assert.deepEqual(rows(html), ['OLD STATE CAPITOL GIFT SHOP']);
   assert.match(html, new RegExp(`<optgroup label="${group_name ?? 'Other'}">`));
-  assert.match(html, new RegExp(`<option value="${id}" selected(="")?>453000</option>`));
+  assert.match(html, new RegExp(`<option value="${id}" selected(="")?>NAICS 453000</option>`));
+});
+
+test('closed businesses show only when asked, and an industry with no name shows its group or its NAICS code', async () => {
+  assert.deepEqual(rows(await get(`/businesses?industry=${insurance}`)), []);
+  const html = await get(`/businesses?industry=${insurance}&closed=on`);
+  assert.deepEqual(rows(html), ['RABENHORST LIFE INS']);
+  assert.match(html, /name="closed" type="checkbox" checked/);
+  assert.doesNotMatch(await get('/businesses'), /name="closed" type="checkbox" checked/);
+  assert.match(await get('/businesses?q=capitol'), /<td>NAICS 453000<\/td>/);
+  // A code with no name but a group shows the group.
+  await db.query("update industry set group_name = 'Retail Trade' where naics_code = '453000'");
+  assert.match(await get('/businesses?q=capitol'), /<td>Retail Trade<\/td>/);
+  // In the dropdown the group is already the <optgroup> label, so the option says NAICS.
+  assert.match(
+    await get('/businesses'),
+    /<optgroup label="Retail Trade"><option value="\d+">NAICS 453000<\/option>/,
+  );
+  await db.query("update industry set group_name = null where naics_code = '453000'");
+});
+
+test('the status word carries its meaning in a colour hook, and the filter form can lay out in a row', async () => {
+  const html = await get('/businesses?q=capitol');
+  assert.match(html, /<span data-status="open">open<\/span>/);
+  assert.match(await get('/businesses'), /<form method="get" data-form="filters">/);
+});
+
+test('the search form is not a one-row group, so its fields stack', async () => {
+  assert.doesNotMatch(await get('/businesses'), /<main>[^]*<form method="get" role="search">/);
 });
 
 test('the ZIP filter', async () => {

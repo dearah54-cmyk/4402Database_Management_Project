@@ -21,6 +21,8 @@ export function createApp(db: Db) {
   );
   app.use('/pico.css', serveStatic({ path: './public/pico.classless.css' }));
   app.use('/style.css', serveStatic({ path: './public/style.css' }));
+  app.use('/theme.css', serveStatic({ path: './public/theme.css' }));
+  app.use('/temple8.woff', serveStatic({ path: './public/temple8.woff' }));
   // Lets Page find the signed-in person without every screen passing it along.
   app.use(contextStorage());
   app.use(async (c, next) => {
@@ -29,7 +31,7 @@ export function createApp(db: Db) {
   });
   app.use(signedIn);
 
-  app.get('/', (c) => c.redirect('/businesses'));
+  app.get('/', (c) => c.redirect('/numbers'));
   for (const screen of screens) app.route(screen.path, screen.app);
 
   app.onError((err, c) => {

@@ -27,6 +27,8 @@ export type BusinessFilter = {
   zip?: string;
   /** Include businesses outside the parish. They are left out unless this is true. */
   outside?: boolean;
+  /** Only open businesses. Closed ones show unless this is true. */
+  open?: boolean;
   /** Only businesses within this many miles of the point, nearest first. */
   near?: { lat: number; lon: number; miles: number };
 };
@@ -51,6 +53,7 @@ export async function searchBusinesses(
   const param = (value: unknown) => `$${params.push(value)}`;
   const where = ['b.merged_into_id is null'];
   if (!f.outside) where.push('b.in_parish');
+  if (f.open) where.push("b.status = 'open'");
   // \, % and _ typed into the search box are plain characters, not wildcards.
   if (q) where.push(`b.name ilike '%' || ${param(q.replace(/[\\%_]/g, '\\$&'))} || '%'`);
   if (f.industry !== undefined) where.push(`b.industry_id = ${param(f.industry)}`);

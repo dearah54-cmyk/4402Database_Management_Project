@@ -1,7 +1,8 @@
 // Businesses: the public directory. Anyone may search it and read a business, signed in or not.
 //
-//   GET /businesses       the search: name, industry, ZIP, a box to include businesses outside the
-//                         parish, and ?near=<business id>&miles=<1 to 25> for businesses close to one
+//   GET /businesses       the search: name, industry, ZIP, boxes to include closed businesses and
+//                         businesses outside the parish, and ?near=<business id>&miles=<1 to 25> for
+//                         businesses close to one. It shows open businesses unless the closed box is ticked.
 //   GET /businesses/:id   one business, with everything we hold about it, the businesses near it,
 //                         and, for a signed-in person, a link to what their role can do with it
 //
@@ -12,6 +13,7 @@ import { Hono } from 'hono';
 import type { Child } from 'hono/jsx';
 import type { Role } from '../account.tsx';
 import type { AppEnv } from '../db.ts';
+import { editable, labels } from '../business-fields.tsx';
 import { Pager, paging } from '../list.tsx';
 import { Page } from '../page.tsx';
 import { searchBusinesses, type BusinessRow } from '../search.ts';
@@ -35,6 +37,7 @@ businesses.get('/', async (c) => {
   const industryText = c.req.query('industry') ?? '';
   const industry = /^[0-9]{1,9}$/.test(industryText) ? Number(industryText) : undefined;
   const outside = c.req.query('outside') === 'on';
+  const closed = c.req.query('closed') === 'on';
 
   // ?near= is the id of a business that has a point. Any other value, or a business with no
   // point, is no filter. ?miles= is a whole number from 1 to 25, and 1 when it is missing.
@@ -54,6 +57,8 @@ businesses.get('/', async (c) => {
       industry,
       zip,
       outside,
+      // The website shows open businesses unless asked; the API and the command line show every status.
+      open: !closed,
       near: center && { lat: center.latitude, lon: center.longitude, miles },
     },
     { size, offset },
@@ -61,12 +66,16 @@ businesses.get('/', async (c) => {
   const industries = await c.var.db.query<Industry>(
     'select id, naics_code, name, group_name from industry order by group_name is null, group_name, name is null, name, naics_code',
   );
+  const groupOf = new Map(industries.map((i) => [i.naics_code, i.group_name]));
   return c.html(
     <Page title="Businesses">
-      <p>Every business registered in East Baton Rouge Parish.</p>
-      <form method="get" role="search">
+      <p>
+        Every business registered in East Baton Rouge Parish. Open businesses show unless you tick
+        Include closed businesses.
+      </p>
+      <form method="get" data-form="filters">
         {center && (
-          <>
+          <div>
             <input type="hidden" name="near" value={String(center.id)} />
             <label>
               Miles from {center.name}
@@ -75,7 +84,7 @@ businesses.get('/', async (c) => {
             <p>
               <a href={withoutNear(c.req.url)}>Search everywhere again</a>
             </p>
-          </>
+          </div>
         )}
         <label>
           Name
@@ -89,7 +98,7 @@ businesses.get('/', async (c) => {
               <optgroup label={group}>
                 {list.map((i) => (
                   <option value={String(i.id)} selected={i.id === industry}>
-                    {i.name ?? i.naics_code}
+                    {i.name ?? `NAICS ${i.naics_code}`}
                   </option>
                 ))}
               </optgroup>
@@ -101,6 +110,10 @@ businesses.get('/', async (c) => {
           <input name="zip" value={zip} inputmode="numeric" maxlength={5} placeholder="70802" />
         </label>
         <fieldset>
+          <label>
+            <input name="closed" type="checkbox" checked={closed} />
+            Include closed businesses
+          </label>
           <label>
             <input name="outside" type="checkbox" checked={outside} />
             Include businesses outside the parish
@@ -127,9 +140,15 @@ businesses.get('/', async (c) => {
               <td>
                 <a href={`/businesses/${b.id}`}>{b.name}</a>
               </td>
-              <td>{b.industry ?? b.naics_code}</td>
+              <td>
+                {b.industry ??
+                  groupOf.get(b.naics_code ?? '') ??
+                  (b.naics_code && `NAICS ${b.naics_code}`)}
+              </td>
               <td>{[b.street, b.zip].filter(Boolean).join(', ')}</td>
-              <td>{b.status}</td>
+              <td>
+                <span data-status={b.status}>{b.status}</span>
+              </td>
               <td>{b.opened_on}</td>
               {center && <td>{b.miles?.toFixed(2)}</td>}
             </tr>
@@ -178,13 +197,18 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
   if (!b) return c.notFound();
   // The 10 closest other businesses within a mile. The business is its own nearest, so ask for 11.
   // A business outside the parish looks among its own kind: outside ones are hidden by default.
+  // Closed neighbours are left out, as they are from the search page that "See all nearby" opens.
   const nearby =
     b.latitude === null || b.longitude === null
       ? undefined
       : (
           await searchBusinesses(
             c.var.db,
-            { outside: !b.in_parish, near: { lat: b.latitude, lon: b.longitude, miles: 1 } },
+            {
+              outside: !b.in_parish,
+              open: true,
+              near: { lat: b.latitude, lon: b.longitude, miles: 1 },
+            },
             { size: 11, offset: 0 },
           )
         ).rows
@@ -201,7 +225,7 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
   const user = c.var.user;
   const yesNo = (value: boolean | null) => (value === null ? '' : value ? 'Yes' : 'No');
   const fields: [string, Child][] = [
-    ['Status', b.status],
+    ['Status', <span data-status={b.status}>{b.status}</span>],
     ['Legal name', b.legal_name],
     ['Opened', b.opened_on],
     ['Closed', b.closed_on],
@@ -215,8 +239,16 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
     ['ZIP', b.zip],
     ['In the parish', yesNo(b.in_parish)],
     ['Address id', b.address_id],
-    ['Latitude', b.latitude],
-    ['Longitude', b.longitude],
+    [
+      'Map',
+      b.latitude !== null && b.longitude !== null && (
+        <a
+          href={`https://www.openstreetmap.org/?mlat=${b.latitude}&mlon=${b.longitude}#map=18/${b.latitude}/${b.longitude}`}
+        >
+          OpenStreetMap
+        </a>
+      ),
+    ],
     ['Phone', b.phone],
     // A stored website is only a link when it starts with http:// or https://.
     [
@@ -231,6 +263,13 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
     ['Alcohol licence', yesNo(b.has_alcohol_licence)],
     ['Account number', b.account_number],
   ];
+  // Only fields with a value get a row. The ones a contributor can fill in, and that are empty, go in one line.
+  const known = fields.filter(
+    ([, value]) => value !== null && value !== '' && value !== false && value !== undefined,
+  );
+  const notKnown = editable
+    .filter((f) => (f === 'industry' ? b.naics_code : b[f]) === null)
+    .map((f) => labels[f]);
   return c.html(
     <Page title={b.name}>
       {b.merged_into_id && (
@@ -240,7 +279,7 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
       )}
       <table>
         <tbody>
-          {fields.map(([label, value]) => (
+          {known.map(([label, value]) => (
             <tr>
               <th scope="row">{label}</th>
               <td>{value}</td>
@@ -256,6 +295,7 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
           </tr>
         </tbody>
       </table>
+      {notKnown.length > 0 && <p>Not known yet: {notKnown.join(', ')}.</p>}
       {(hours.length > 0 || services.length > 0) && (
         <>
           <h2>Hours and services</h2>
@@ -299,13 +339,14 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
         <>
           <h2>Nearby</h2>
           {nearby.length === 0 ? (
-            <p>No other businesses within 1 mile.</p>
+            <p>No other open businesses within 1 mile.</p>
           ) : (
             <ul>
               {nearby.map((other) => (
                 <li>
                   <a href={`/businesses/${other.id}`}>{other.name}</a>
-                  {other.street && `, ${other.street}`} ({other.miles?.toFixed(2)} miles)
+                  {other.street && `, ${other.street}`} (
+                  {other.miles! < 0.01 ? 'same address' : `${other.miles?.toFixed(2)} miles`})
                 </li>
               ))}
             </ul>
@@ -375,7 +416,7 @@ function withoutNear(url: string): string {
 
 /**
  * The industries grouped by group name, in order; a code with no group goes under "Other".
- * Codes only the Business dataset uses have no name; they sit last in their group, shown by code.
+ * Codes only the Business dataset uses have no name; they sit last in their group, shown as "NAICS <code>" (the results column shows their group's name instead).
  */
 function groups(industries: Industry[]): [string, Industry[]][] {
   const byGroup = new Map<string, Industry[]>();

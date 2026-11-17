@@ -16,7 +16,7 @@ cd 4402Database_Management_Project
 npm run dev
 ```
 
-Then open http://127.0.0.1:3000. Sign in as any of the five sample people to try each role.
+Then open http://127.0.0.1:3000, which shows the Numbers. Sign in as any of the five sample people to try each role.
 
 | Command                    | What it does                                                                                   |
 | -------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -61,9 +61,11 @@ flowchart LR
 db/migrations/   the schema: one numbered SQL file per change
 db/sample/       sample rows a new database loads (tests don't)
 db/queries/      the test queries: one SQL file each, run by npm test
+db/metrics/      the numbers on the front page: one SQL file each, drawn by src/chart.tsx
 docs/schema.md   the database diagram, drawn by npm test
 docs/queries.md  the test queries and their results, written by npm test
 src/screens/     one file per screen; it mounts itself; copy sources.tsx
+  numbers.tsx      the front page: / goes here
   api.tsx          the JSON API at /api, for other programs
   api-keys.tsx     where a developer makes and revokes keys
   curator.tsx      the curator's desk: approve, edit, close, merge, duplicates
@@ -71,6 +73,8 @@ src/screens/     one file per screen; it mounts itself; copy sources.tsx
   my-business.tsx  an owner's claim, hours and services
   lead-lists.tsx   a seller's private lists, leads and notes
 src/account.tsx  who is signed in, and only('seller') to guard a screen
+src/metrics.ts   reads db/metrics/ and runs each query
+src/chart.tsx    draws a metric as a line, bars, tiles, a table or a map
 src/search.ts    the one business search that the site, the API and the command line share
 src/parish.ts    cleans the parish datasets and saves them (the sample CSVs and the full download)
 src/import.ts    downloads the full parish data; npm run import runs it

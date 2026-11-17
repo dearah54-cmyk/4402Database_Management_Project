@@ -1,4 +1,4 @@
-/* Only what Pico (pico.classless.css) does not cover. Screens need no classes except .error. */
+/* Only what Pico (pico.classless.css) does not cover. The screen classes are .error and .actions; .numbers and .tiles belong only to the chart and Numbers code. */
 
 .error {
   color: var(--pico-del-color);

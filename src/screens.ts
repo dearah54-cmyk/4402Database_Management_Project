@@ -45,9 +45,14 @@ export async function loadScreens(dir = screensDir): Promise<Screen[]> {
   return loaded;
 }
 
-/** The menu link of every screen that has a title, with the roles that may see it. */
+/** The menu link of every screen that has a title, with the roles that may see it. Numbers, the front page, comes first. */
 export function menuLinks(list: Screen[]): typeof menu {
-  return list.flatMap((s) => (s.title ? [{ href: s.path, title: s.title, roles: s.roles }] : []));
+  const numbersFirst = list.toSorted(
+    (a, b) => Number(b.path === '/numbers') - Number(a.path === '/numbers'),
+  );
+  return numbersFirst.flatMap((s) =>
+    s.title ? [{ href: s.path, title: s.title, roles: s.roles }] : [],
+  );
 }
 
 export const screens = await loadScreens();

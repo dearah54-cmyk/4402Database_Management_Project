@@ -164,7 +164,7 @@ curator.get('/', async (c) => {
   return c.html(
     <Page title="Curator">
       <p>
-        <a href="/curator/duplicates">Possible duplicates: {duplicates}</a>
+        <a href="/curator/duplicates">Possible duplicates: {duplicates.toLocaleString('en-US')}</a>
       </p>
 
       <h2>Suggestions waiting</h2>
@@ -223,21 +223,17 @@ curator.get('/', async (c) => {
   );
 });
 
-/** The Approve and Reject buttons, each in its own form. */
+/** The Approve and Reject buttons, each in its own form, side by side. */
 function Decision({ kind, id }: { kind: 'suggestions' | 'claims'; id: number }) {
   return (
-    <>
+    <div class="actions">
       <form method="post" action={`/curator/${kind}/${id}/approve`}>
-        <p>
-          <button>Approve</button>
-        </p>
+        <button>Approve</button>
       </form>
       <form method="post" action={`/curator/${kind}/${id}/reject`}>
-        <p>
-          <button>Reject</button>
-        </p>
+        <button>Reject</button>
       </form>
-    </>
+    </div>
   );
 }
 
@@ -579,8 +575,10 @@ curator.get('/duplicates', async (c) => {
               </tbody>
             </table>
             {/* Keeping the left one merges the right one into it, and the other way round. */}
-            <Keep keep={left.id} drop={right.id} label="Keep left" />
-            <Keep keep={right.id} drop={left.id} label="Keep right" />
+            <div class="actions">
+              <Keep keep={left.id} drop={right.id} label="Keep left" />
+              <Keep keep={right.id} drop={left.id} label="Keep right" />
+            </div>
           </article>
         );
       })}
@@ -594,9 +592,7 @@ function Keep({ keep, drop, label }: { keep: number; drop: number; label: string
     <form method="post" action={`/curator/businesses/${drop}/merge`}>
       <input type="hidden" name="into" value={String(keep)} />
       <input type="hidden" name="from" value="duplicates" />
-      <p>
-        <button>{label}</button>
-      </p>
+      <button>{label}</button>
     </form>
   );
 }
