@@ -39,7 +39,7 @@ Stuck for more than a day? Say so in the group chat.
 
 ## Change the schema
 
-- Add `db/migrations/003_business.sql` with the next free number (`001` and `002` are taken). It applies when `npm run dev` starts; if it is already running, press Enter in its window.
+- Add `db/migrations/004_lead.sql` with the next free number (`001` to `003` are taken). It applies when `npm run dev` starts; if it is already running, press Enter in its window.
 - Edited your own migration before it merged? Run `npm run reset`.
 - Same number as a teammate's? Whoever merges second renumbers theirs and runs `npm run reset`.
 - Put the rules in the database: `not null`, `unique`, `check`, foreign keys. Screens show its reason for refusing a row.
