@@ -300,10 +300,9 @@ leadLists.post('/leads', only('seller'), async (c) => {
 leadLists.post('/leads/:leadId{[0-9]{1,9}}/stage', only('seller'), async (c) => {
   const leadId = Number(c.req.param('leadId'));
   const stage = field(await c.req.parseBody(), 'stage');
-  const asMe = <T,>(fn: (tx: Queryable) => Promise<T>) => asUser(c.var.db, me(c), fn);
   let listId: number | undefined;
   try {
-    const [lead] = await asMe((tx) =>
+    const [lead] = await asUser(c.var.db, me(c), (tx) =>
       tx.query<{ lead_list_id: number }>(
         'update lead set stage = $1, updated_at = now() where id = $2 returning lead_list_id',
         [stage, leadId],
@@ -314,7 +313,7 @@ leadLists.post('/leads/:leadId{[0-9]{1,9}}/stage', only('seller'), async (c) => 
     const reason = reasonFor(err);
     if (!reason) throw err;
     // The database refused the stage: show the lead's list again, with the reason.
-    const [lead] = await asMe((tx) =>
+    const [lead] = await asUser(c.var.db, me(c), (tx) =>
       tx.query<{ lead_list_id: number }>('select lead_list_id from lead where id = $1', [leadId]),
     );
     if (!lead) return c.notFound();
@@ -337,7 +336,7 @@ type Note = { id: number; body: string; created_at: string };
 async function leadPage(
   c: Context<AppEnv>,
   leadId: number,
-  error?: { text: string; draft?: string },
+  error?: { text: string; draft?: string; noteId?: number },
 ) {
   const found = await asUser(c.var.db, me(c), async (tx) => {
     const [lead] = await tx.query<{
@@ -371,7 +370,7 @@ async function leadPage(
       </p>
       <h2>Add a note</h2>
       <form method="post" action={`/lead-lists/leads/${lead.id}/notes`}>
-        {error && <p class="error">{error.text}</p>}
+        {error && error.noteId === undefined && <p class="error">{error.text}</p>}
         <label>
           Note
           <textarea name="body" maxlength={2000} required>
@@ -388,6 +387,7 @@ async function leadPage(
         <article>
           <small>{note.created_at}</small>
           <form method="post" action={`/lead-lists/notes/${note.id}`}>
+            {error?.noteId === note.id && <p class="error">{error.text}</p>}
             <textarea name="body" maxlength={2000} required aria-label="Note">
               {note.body}
             </textarea>
@@ -454,7 +454,7 @@ leadLists.post('/notes/:noteId{[0-9]{1,9}}', only('seller'), async (c) => {
       tx.query<{ lead_id: number }>('select lead_id from note where id = $1', [noteId]),
     );
     if (!note) return c.notFound();
-    return c.html((await leadPage(c, note.lead_id, { text: reason }))!, 422);
+    return c.html((await leadPage(c, note.lead_id, { text: reason, noteId }))!, 422);
   }
   return leadId === undefined ? c.notFound() : c.redirect(`/lead-lists/leads/${leadId}`, 303);
 });

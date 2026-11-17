@@ -261,8 +261,8 @@ test('bad hours are refused, nothing changes, and the form keeps what was typed'
     [{ closes_3: '09:00' }, /Wednesday: give an opening and a closing time/],
     [{ opens_4: 'soon', closes_4: '10:00' }, /Thursday: give an opening and a closing time/],
     [{ opens_5: '24:00', closes_5: '25:00' }, /Friday: give an opening and a closing time/],
-    [{ opens_1: '17:00', closes_1: '09:00' }, /must open before it closes/],
-    [{ opens_1: '09:00', closes_1: '09:00' }, /must open before it closes/],
+    [{ opens_1: '17:00', closes_1: '09:00' }, /Monday: open before closing/],
+    [{ opens_1: '09:00', closes_1: '09:00' }, /Monday: open before closing/],
   ];
   for (const [fields, reason] of bad) {
     const res = await post(`/my-business/${bakery}/hours`, fields);

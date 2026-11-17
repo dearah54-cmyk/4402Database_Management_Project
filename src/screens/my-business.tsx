@@ -10,7 +10,8 @@
 //
 // A curator approves claims on /curator. This screen only makes them and shows them. Until a
 // claim is approved, the owner cannot change anything about the business.
-// Claims and hours are public data, so this screen uses the plain database, not asUser.
+// claim, business_hours and service have no row-level security, so this screen uses the plain
+// database and filters claims by the signed-in owner's id.
 
 import { Hono, type Context } from 'hono';
 import type { Role } from '../account.tsx';
@@ -241,6 +242,14 @@ myBusiness.post('/:businessId{[0-9]{1,9}}/hours', only('owner'), async (c) => {
   );
   if (problem >= 0) {
     const error = `${days[problem]}: give an opening and a closing time like 09:00, or leave both empty.`;
+    return c.html(await managePage(c, business, { hours, hoursError: error }), 422);
+  }
+  // Times are zero-padded HH:MM or HH:MM:SS, so padding to HH:MM:SS makes text order time order.
+  const late = hours.findIndex(
+    (h) => h.opens !== '' && h.opens.padEnd(8, ':00') >= h.closes.padEnd(8, ':00'),
+  );
+  if (late >= 0) {
+    const error = `${days[late]}: open before closing.`;
     return c.html(await managePage(c, business, { hours, hoursError: error }), 422);
   }
   try {
