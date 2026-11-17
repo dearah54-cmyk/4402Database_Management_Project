@@ -133,7 +133,7 @@ test('a missing or unknown command is a usage error', async () => {
 test('npm run cli with no command prints the usage and exits with 2', () => {
   const root = join(import.meta.dirname, '..');
   // DATABASE_URL points nowhere: a usage mistake must not open any database.
-  const run = spawnSync(join(root, 'node_modules/.bin/tsx'), ['src/cli.ts'], {
+  const run = spawnSync(process.execPath, ['--import', 'tsx', 'src/cli.ts'], {
     cwd: root,
     encoding: 'utf8',
     env: { ...process.env, DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none' },

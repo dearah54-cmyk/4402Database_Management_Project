@@ -231,11 +231,13 @@ const COLUMNS = {
 const FIELDS = ['source_id', 'industry_id', ...Object.keys(COLUMNS)];
 const TYPES: Record<string, string> = { source_id: 'integer', industry_id: 'integer', ...COLUMNS };
 
-// A curator who edited a business (edited_at is set) owns its name, address, phone, website and
-// industry, so a re-import leaves those alone. It still updates the status and the dates.
+// A curator who edited a business (edited_at is set) owns its name, legal name, address, phone,
+// website, industry and home-based flag (the fields the curator screens edit), so a re-import leaves those alone. It still updates the status and the dates.
 // merged_into_id is a curator's too, so an import never writes it.
 const CURATOR_OWNS = new Set([
   'name',
+  'legal_name',
+  'home_based',
   'street',
   'city',
   'state',
@@ -326,7 +328,7 @@ export async function importParish(
 ): Promise<{ registrations: number; businesses: number; industries: number }> {
   const regs = registrations.map(fromRegistration);
   const biz = businesses.map(fromBusiness);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString('en-CA');
   return db.transaction(async (tx: Queryable) => {
     const sources = await tx.query<{ id: number; name: string }>(
       'select id, name from source where name in ($1, $2)',

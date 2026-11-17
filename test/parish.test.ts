@@ -474,7 +474,7 @@ test('a registration stored before history existed gets its history on the next 
 test('what a curator changed survives a re-import, except the status', async () => {
   const h = await freshDb();
   await importParish(h, [registration({ taccount: '00000009' })], [business({ address_id: '9' })]);
-  await h.exec(`update business set name = 'CURATOR NAME', street = '1 NEW ST', zip = '70801',
+  await h.exec(`update business set name = 'CURATOR NAME', legal_name = 'CURATOR LEGAL', home_based = true, street = '1 NEW ST', zip = '70801',
     phone = '225-000-0000', website = 'http://curator.example', industry_id = null,
     edited_at = now() where account_number = '00000009' or address_id = '9'`);
   await importParish(
@@ -492,12 +492,13 @@ test('what a curator changed survives a re-import, except the status', async () 
     [business({ address_id: '9', business_name: 'IMPORT NAME', phone_number: '225-111-1111' })],
   );
   const rows = await h.query<Record<string, unknown>>(
-    `select name, legal_name, street, zip, phone, website, industry_id, status, closed_on
+    `select name, legal_name, home_based, street, zip, phone, website, industry_id, status, closed_on
      from business where account_number = '00000009' or address_id = '9' order by id`,
   );
   assert.deepEqual(rows[0], {
     name: 'CURATOR NAME',
-    legal_name: 'NEW LEGAL NAME',
+    legal_name: 'CURATOR LEGAL',
+    home_based: true,
     street: '1 NEW ST',
     zip: '70801',
     phone: '225-000-0000',
