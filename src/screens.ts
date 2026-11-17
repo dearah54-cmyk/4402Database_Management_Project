@@ -1,15 +1,18 @@
 // Every file in src/screens/ is one screen. Its address is its file name:
 // sources.tsx is /sources and lead-lists.tsx is /lead-lists. A screen file ends with
 // `export default` and its Hono app. If it also exports a `title`, the menu gets a link.
+// If it also exports `roles`, such as `export const roles: Role[] = ['seller']`, only people
+// signed in with one of those roles see the link. Without `roles`, everyone sees it.
 
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Hono } from 'hono';
 import type { AppEnv } from './db.ts';
+import type { Role } from './account.tsx';
 import { menu } from './page.tsx';
 
-export type Screen = { path: string; title?: string; app: Hono<AppEnv> };
+export type Screen = { path: string; title?: string; roles?: Role[]; app: Hono<AppEnv> };
 
 const screensDir = path.join(import.meta.dirname, 'screens');
 
@@ -32,13 +35,20 @@ export async function loadScreens(dir = screensDir): Promise<Screen[]> {
         `src/screens/${file}: end the file with "export default" and its Hono app, like sources.tsx does.`,
       );
     }
-    loaded.push({ path: `/${match[1]}`, title: mod.title, app: mod.default });
+    if (mod.roles !== undefined && !Array.isArray(mod.roles)) {
+      throw new Error(
+        `src/screens/${file}: roles must be a list of roles, like export const roles: Role[] = ['seller'].`,
+      );
+    }
+    loaded.push({ path: `/${match[1]}`, title: mod.title, roles: mod.roles, app: mod.default });
   }
   return loaded;
 }
 
-export const screens = await loadScreens();
-
-for (const screen of screens) {
-  if (screen.title) menu.push({ href: screen.path, title: screen.title });
+/** The menu link of every screen that has a title, with the roles that may see it. */
+export function menuLinks(list: Screen[]): typeof menu {
+  return list.flatMap((s) => (s.title ? [{ href: s.path, title: s.title, roles: s.roles }] : []));
 }
+
+export const screens = await loadScreens();
+menu.push(...menuLinks(screens));
