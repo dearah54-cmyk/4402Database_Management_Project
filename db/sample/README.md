@@ -87,11 +87,11 @@ Filled is the share of all rows, not only the sample. Keep? is a suggestion for 
 ## Decide
 
 - [ ] Which column joins the datasets: `tfilingstatus` with `address_id` alone, or also name and street?
-- [ ] Rows outside the parish (27,946): keep and flag, or leave out?
-- [ ] One business per account (`taccount`), or one per address, since one address id has many accounts?
+- [ ] Rows outside the parish (27,946): keep and flag, or leave out? Built in 003: kept, and flagged with `business.in_parish`.
+- [ ] One business per account (`taccount`), or one per address, since one address id has many accounts? Built as drawn in 003: one per account, plus one per Business-dataset row.
 - [ ] Do same-address pairs with different names count as the same business?
 - [ ] Where can phone numbers come from when only 425 Business rows have one?
-- [ ] The 453 filing numbers in `tfilingstatus`: drop them or keep them somewhere?
+- [ ] The 453 filing numbers in `tfilingstatus`: drop them or keep them somewhere? Built in 003: kept as text in `business.address_id`.
 
 ## How these files were made
 
