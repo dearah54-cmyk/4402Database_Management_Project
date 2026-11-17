@@ -12,7 +12,6 @@
 
 import type { Role } from './account.tsx';
 import type { Db, Queryable } from './db.ts';
-import { hashApiKey } from './keys.ts';
 
 const FIRST_NAMES = [
   'Amelie',
@@ -118,7 +117,7 @@ type Options = {
   seed?: number;
   scale?: number;
   /** Runs last, in the same transaction, so loadSamples can record the load together with the rows. */
-  alsoInTransaction?: (tx: Queryable) => Promise<void>;
+  alsoInTransaction?: (tx: Queryable) => Promise<unknown>;
 };
 
 /** A small random number generator (mulberry32): the same seed gives the same numbers every time. */
@@ -341,14 +340,18 @@ export async function generateData(
     // --- Developers: one or two keys each, and a row for every call over November 2026.
     // The first developer with two keys has the first of them revoked, halfway through the month.
     let revoked = false;
+    /** Hex characters from the generator, 8 to a word. */
+    const hexFromGenerator = (words = 8) =>
+      Array.from({ length: words }, () =>
+        Math.floor(next() * 0x1_0000_0000)
+          .toString(16)
+          .padStart(8, '0'),
+      ).join('');
     for (const [d, developer] of people.developer.entries()) {
       for (let k = 0; k < 1 + (d % 2); k++) {
-        // 32 hex characters from the generator, in the format newApiKey makes (src/keys.ts).
-        const key = `br_${Array.from({ length: 4 }, () =>
-          Math.floor(next() * 0x1_0000_0000)
-            .toString(16)
-            .padStart(8, '0'),
-        ).join('')}`;
+        // The key's look is the one newApiKey makes (src/keys.ts), but it is never stored or shown:
+        // anyone with this code could rebuild it, so the stored hash is random hex that no key matches.
+        const key = `br_${hexFromGenerator(4)}`;
         const created = int(0, 4);
         const revokedDay = d % 2 === 1 && k === 0 && !revoked ? 14 : null;
         if (revokedDay) revoked = true;
@@ -358,7 +361,7 @@ export async function generateData(
           [
             developer,
             k === 0 ? 'my laptop' : 'production',
-            hashApiKey(key),
+            hexFromGenerator(),
             key.slice(0, 8),
             at(created, 9 * 60),
             revokedDay && at(revokedDay, 12 * 60),

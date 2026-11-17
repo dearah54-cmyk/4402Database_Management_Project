@@ -62,7 +62,7 @@ The two datasets overlap, and they spell one business in different ways. Registr
 
 ### Generated records
 
-The parish data has no people, suggestions, claims, hours, leads or API calls, so `src/generate.ts` makes them up. The same seed always makes the same rows, so everyone sees the same site. A new database has 35 people, seven for each role, with invented names and `example.com` addresses. They have 28 suggestions (6 approved, 11 pending, 11 rejected), 14 claims (7 approved, 5 pending, 2 rejected), 38 opening hours and 17 services. The seven sellers have 17 lead lists, 119 leads and 116 notes. The 10 API keys (one revoked) made 500 calls: 444 worked, 23 sent a bad request, 24 asked for something missing and 9 failed on our side.
+The parish data has no people, suggestions, claims, hours, leads or API calls, so `src/generate.ts` makes them up. The same seed always makes the same rows, so everyone sees the same site. A new database has 35 people, seven for each role, with invented names and `example.com` addresses. They have 28 suggestions (6 approved, 11 pending, 11 rejected), 14 claims (7 approved, 5 pending, 2 rejected), 38 opening hours and 17 services. The seven sellers have 17 lead lists, 119 leads and 116 notes. The 10 API keys (one revoked) made 500 calls: 444 worked, 20 sent a bad request, 28 asked for something missing and 8 failed on our side.
 
 ### Where the numbers come from
 

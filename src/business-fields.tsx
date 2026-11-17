@@ -68,10 +68,11 @@ export async function loadBusinesses(db: Queryable, ids: number[]): Promise<Map<
 
 /** The fields out of a form: spaces trimmed, a blank box read as empty (null), except the name. */
 export function readFields(form: Record<string, unknown>): Fields {
-  // PostgreSQL refuses a NUL character in text, so drop it.
+  // Drop every control character: PostgreSQL refuses NUL, and the others (like Escape) would
+  // act on a terminal when the command-line search prints the name.
   const text = (name: string) =>
     String(form[name] ?? '')
-      .replaceAll('\0', '')
+      .replace(/\p{Cc}/gu, '')
       .trim();
   const optional = (name: string) => text(name) || null;
   return {

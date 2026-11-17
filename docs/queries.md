@@ -158,12 +158,12 @@ order by calls desc, developer;
 
 | developer         | keys | calls | failed\_calls | failed\_percent |
 | ----------------- | ---- | ----- | ------------- | --------------- |
-| Beau Delahoussaye | 2    | 100   | 13            | 13.0            |
-| Elodie Comeaux    | 2    | 100   | 11            | 11.0            |
-| Gaby Comeaux      | 2    | 100   | 11            | 11.0            |
+| Beau Delahoussaye | 2    | 100   | 15            | 15.0            |
+| Elodie Comeaux    | 2    | 100   | 8             | 8.0             |
+| Gaby Comeaux      | 2    | 100   | 7             | 7.0             |
 | Devin Fontenot    | 1    | 50    | 5             | 10.0            |
-| Ines Arceneaux    | 1    | 50    | 9             | 18.0            |
-| Jules Mouton      | 1    | 50    | 0             | 0.0             |
-| Marcelle Savoie   | 1    | 50    | 7             | 14.0            |
+| Ines Arceneaux    | 1    | 50    | 7             | 14.0            |
+| Jules Mouton      | 1    | 50    | 5             | 10.0            |
+| Marcelle Savoie   | 1    | 50    | 9             | 18.0            |
 
 7 rows.

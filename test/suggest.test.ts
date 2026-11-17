@@ -96,6 +96,17 @@ test('a new business keeps only the boxes that have something in them', async ()
   ]);
 });
 
+test('control characters, like Escape, are dropped from a suggested name', async () => {
+  const res = await submit('/suggest', { name: 'Odd\u001b[2J Name\0\u0007' }, other);
+  assert.equal(res.status, 303);
+  const [row] = await db.query<{ proposed: { name: string } }>(
+    'select proposed from suggestion where account_id = $1',
+    [otherId],
+  );
+  assert.equal(row.proposed.name, 'Odd[2J Name');
+  await db.query('delete from suggestion where account_id = $1', [otherId]);
+});
+
 test('a fix keeps only the fields that changed, and "unknown" is a change from yes or no', async () => {
   await db.query('update business set home_based = true where id = $1', [shop]);
   const res = await submit('/suggest', {
