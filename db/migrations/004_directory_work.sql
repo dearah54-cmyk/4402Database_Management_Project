@@ -22,6 +22,8 @@ create table suggestion (
   account_id    integer not null references account,
   business_id   integer references business,
   proposed      jsonb not null check (jsonb_typeof(proposed) = 'object' and proposed <> '{}'::jsonb),
+  -- A form post cannot store megabytes: a fix of every field fits easily in 4000 characters.
+  constraint suggestion_proposed_size check (length(proposed::text) <= 4000),
   note          text check (length(note) <= 2000),
   status        text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   decided_by_id integer references account,

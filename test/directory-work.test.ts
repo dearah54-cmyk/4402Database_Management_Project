@@ -80,6 +80,11 @@ test('a suggestion starts pending and holds its changes as a JSON object', async
       notAFix,
     );
   }
+  // A proposal is at most 4000 characters of JSON.
+  assert.equal(
+    await refusedBy('suggestion', { ...fix, proposed: JSON.stringify({ name: 'x'.repeat(4000) }) }),
+    'suggestion_proposed_size',
+  );
   // A note is at most 2000 characters.
   assert.equal(
     await refusedBy('suggestion', { ...fix, note: 'x'.repeat(2001) }),
