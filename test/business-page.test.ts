@@ -45,7 +45,9 @@ const section: Record<Role, RegExp> = {
   owner: new RegExp(`<a href="/my-business/claim\\?business=${centre}">Claim this business</a>`),
   seller:
     /<form method="post" action="\/lead-lists\/leads">.*<button>Save as a lead<\/button>.*<\/form>/,
-  developer: new RegExp(`<a href="/api/businesses/${centre}">Get it from the API</a>`),
+  developer: new RegExp(
+    `From the API: <code>GET /api/businesses/${centre}</code> with your key \\(see <a href="/api-keys">API keys</a>\\)`,
+  ),
 };
 
 test('a signed-in role sees its own line under "What you can do", and no other role\'s', async () => {
@@ -76,7 +78,7 @@ test('a visitor who is not signed in sees no "What you can do"', async () => {
   assert.doesNotMatch(html, /What you can do/);
   assert.doesNotMatch(
     html,
-    /Edit, close or merge|Suggest a fix|Claim this business|Save as a lead|Get it from the API/,
+    /Edit, close or merge|Suggest a fix|Claim this business|Save as a lead|From the API/,
   );
   assert.match(html, /OLD STATE CAPITOL GIFT SHOP/);
 });
@@ -139,6 +141,18 @@ test('a business outside the parish looks for neighbours outside it too', async 
   assert.deepEqual(names.toSorted(), ['CAFE DU MONDE', 'CAFE NERO', 'OLD STATE CAPITOL GIFT SHOP']);
   // And a parish business does not list it.
   assert.ok(!linked(await text(`/businesses/${centre}`)).includes('CHICAGO CAFE'));
+  // "See all nearby" asks for outside businesses too, so it lists the same neighbours (and itself).
+  const seeAll =
+    /href="(\/businesses\?near=[^"]*)">See all nearby/
+      .exec(await text(`/businesses/${outside.id}`))?.[1]
+      .replaceAll('&amp;', '&') ?? '';
+  assert.match(seeAll, /&outside=on$/);
+  assert.deepEqual(linked(await text(seeAll)).toSorted(), [
+    'CAFE DU MONDE',
+    'CAFE NERO',
+    'CHICAGO CAFE',
+    'OLD STATE CAPITOL GIFT SHOP',
+  ]);
 });
 
 test('?near= lists the businesses within that many miles, nearest first, with a miles column', async () => {
@@ -234,4 +248,29 @@ test('every filter, link and heading the list had before is still there', async 
   assert.doesNotMatch(html, /<th>Miles<\/th>/);
   assert.doesNotMatch(html, /name="near"/);
   assert.match(html, /<th>Street and ZIP<\/th>/);
+});
+
+test("the developer's line shows the API address as text, because a link cannot send a key", async () => {
+  const html = await text(`/businesses/${centre}`, await signInAs(db, 'developer'));
+  assert.doesNotMatch(html, /href="\/api\/businesses/);
+  assert.match(html, /<a href="\/api-keys">API keys<\/a>/);
+});
+
+test('a merged business shows no role links, since the screens they lead to answer 404 for it', async () => {
+  const old = await add('OLD SHOP');
+  await db.query('update business set merged_into_id = $1 where id = $2', [centre, old]);
+  for (const role of Object.keys(section) as Role[]) {
+    const html = await text(`/businesses/${old}`, await signInAs(db, role));
+    assert.match(
+      html,
+      /Merged into <a href="\/businesses\/\d+">OLD STATE CAPITOL GIFT SHOP<\/a>/,
+      role,
+    );
+    assert.doesNotMatch(html, /What you can do/, role);
+    assert.doesNotMatch(
+      html,
+      /Edit, close or merge|Suggest a fix|Claim this business|Save as a lead|From the API/,
+      role,
+    );
+  }
 });

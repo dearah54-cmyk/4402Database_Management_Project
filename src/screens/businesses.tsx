@@ -248,7 +248,8 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
           </tr>
         </tbody>
       </table>
-      {user && (
+      {/* A merged business has no role links: the screens they lead to answer 404 for it. */}
+      {user && !b.merged_into_id && (
         <>
           <h2>What you can do</h2>
           {actions[user.role](b.id)}
@@ -270,7 +271,9 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
             </ul>
           )}
           <p>
-            <a href={`/businesses?near=${b.id}&miles=1`}>See all nearby</a>
+            <a href={`/businesses?near=${b.id}&miles=1${b.in_parish ? '' : '&outside=on'}`}>
+              See all nearby
+            </a>
           </p>
         </>
       )}
@@ -306,9 +309,11 @@ const actions: Record<Role, (id: number) => Child> = {
       </p>
     </form>
   ),
+  // The API wants a key in a header, which a link cannot send, so this shows the address instead.
   developer: (id) => (
     <p>
-      <a href={`/api/businesses/${id}`}>Get it from the API</a>
+      From the API: <code>GET /api/businesses/{id}</code> with your key (see{' '}
+      <a href="/api-keys">API keys</a>).
     </p>
   ),
 };
