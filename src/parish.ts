@@ -83,8 +83,16 @@ function point(lat: unknown, lon: unknown): [number | null, number | null] {
   return ok ? [la, lo] : [null, null];
 }
 
-/** The (lat, lon) that ends a Registrations geolocation, which also holds the address on the lines before it. */
+/**
+ * A Registrations point. The API's JSON sends {"latitude": "34.19", "longitude": "-118.34", ...}
+ * (numbers written as text, and no keys at all when the row has no point). A CSV holds the
+ * address on two lines and then "(lat, lon)".
+ */
 function fromGeolocation(value: unknown): [number | null, number | null] {
+  if (value && typeof value === 'object') {
+    const { latitude, longitude } = value as { latitude?: unknown; longitude?: unknown };
+    return point(latitude, longitude);
+  }
   const m = /\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)\s*$/.exec(String(value ?? ''));
   return point(m?.[1], m?.[2]);
 }
@@ -198,14 +206,36 @@ function fromBusiness(r: ParishRow): Clean {
   };
 }
 
-// The columns both inserts write, in the order of the $ parameters after source_id and industry_id.
-const COLUMNS = [
-  'account_number',
+// The columns both upserts write, with the type each has in the business table. Rows travel to
+// the database as one jsonb value per batch, so every value is still data, never SQL text.
+const COLUMNS = {
+  account_number: 'text',
+  name: 'text',
+  legal_name: 'text',
+  status: 'text',
+  opened_on: 'date',
+  closed_on: 'date',
+  street: 'text',
+  city: 'text',
+  state: 'text',
+  zip: 'text',
+  address_id: 'text',
+  latitude: 'float8',
+  longitude: 'float8',
+  phone: 'text',
+  website: 'text',
+  home_based: 'boolean',
+  has_alcohol_licence: 'boolean',
+  in_parish: 'boolean',
+} as const;
+const FIELDS = ['source_id', 'industry_id', ...Object.keys(COLUMNS)];
+const TYPES: Record<string, string> = { source_id: 'integer', industry_id: 'integer', ...COLUMNS };
+
+// A curator who edited a business (edited_at is set) owns its name, address, phone, website and
+// industry, so a re-import leaves those alone. It still updates the status and the dates.
+// merged_into_id is a curator's too, so an import never writes it.
+const CURATOR_OWNS = new Set([
   'name',
-  'legal_name',
-  'status',
-  'opened_on',
-  'closed_on',
   'street',
   'city',
   'state',
@@ -215,21 +245,78 @@ const COLUMNS = [
   'longitude',
   'phone',
   'website',
-  'home_based',
-  'has_alcohol_licence',
-  'in_parish',
-] as const;
-const FIELDS = ['source_id', 'industry_id', ...COLUMNS];
-// merged_into_id is a curator's, so a re-import never touches it.
-const UPDATE = FIELDS.map((f) => `${f} = excluded.${f}`).join(', ');
-const INSERT = `insert into business (${FIELDS.join(', ')})
-  values (${FIELDS.map((_, i) => `$${i + 1}`).join(', ')})`;
-const UPSERT_REGISTRATION = `${INSERT} on conflict (account_number) do update set ${UPDATE}`;
-const UPSERT_BUSINESS = `${INSERT} on conflict (source_id, address_id) where account_number is null do update set ${UPDATE}`;
+  'industry_id',
+]);
+const UPDATE = FIELDS.map((f) =>
+  CURATOR_OWNS.has(f)
+    ? `${f} = case when business.edited_at is null then excluded.${f} else business.${f} end`
+    : `${f} = excluded.${f}`,
+).join(', ');
+const upsert = (conflict: string) =>
+  `insert into business (${FIELDS.join(', ')})
+   select ${FIELDS.join(', ')}
+   from jsonb_to_recordset($1::jsonb) as r(${FIELDS.map((f) => `${f} ${TYPES[f]}`).join(', ')})
+   ${conflict} do update set ${UPDATE}
+   returning id, account_number, status, opened_on, closed_on`;
+const UPSERT_REGISTRATION = upsert('on conflict (account_number)');
+const UPSERT_BUSINESS = upsert('on conflict (source_id, address_id) where account_number is null');
+
+// One statement saves this many rows. PostgreSQL stops two changes to one row inside a single
+// statement, so a batch never holds the same business twice (see lastOfEach).
+const BATCH = 1000;
+
+/** The rows with each key once. When a key repeats, the last row wins, as it would if they were saved one by one. */
+function lastOfEach(rows: Clean[], key: (row: Clean) => string | null): Clean[] {
+  return [...new Map(rows.map((row) => [key(row), row])).values()];
+}
+
+type Saved = {
+  id: number;
+  account_number: string;
+  status: string;
+  opened_on: string | null;
+  closed_on: string | null;
+};
+type StatusRow = { business_id: number; status: string; changed_on: string };
 
 /**
- * Loads the rows in one transaction: industries first, then businesses. Rows that were loaded
- * before are updated, not added again. alsoInTransaction runs last in the same transaction. Returns how many rows of each dataset it handled.
+ * The status_change rows one saved registration needs. before is what the table held for it:
+ * nothing if the registration is new, else its status and whether it already has history.
+ * A new registration (or one with no history yet) gets the history its dates tell: open on
+ * opened_on, closed on closed_on. An older one whose status changed gets one row for the change,
+ * dated closed_on, or today when the data gives no day.
+ */
+function historyFor(
+  saved: Saved,
+  before: { status: string; has_history: boolean } | undefined,
+  today: string,
+): StatusRow[] {
+  const row = (status: string, changed_on: string) => ({
+    business_id: saved.id,
+    status,
+    changed_on,
+  });
+  if (before?.has_history) {
+    if (before.status === saved.status) return [];
+    return [row(saved.status, (saved.status === 'closed' && saved.closed_on) || today)];
+  }
+  const rows: StatusRow[] = [];
+  if (saved.opened_on) rows.push(row('open', saved.opened_on));
+  if (saved.status === 'closed' && saved.closed_on) rows.push(row('closed', saved.closed_on));
+  // A registration stored before, whose new status no row above shows, still gets its change.
+  if (before && before.status !== saved.status && !rows.some((r) => r.status === saved.status)) {
+    rows.push(row(saved.status, today));
+  }
+  return rows;
+}
+
+/**
+ * Loads the rows in one transaction: industries first, then businesses, 1,000 rows to a
+ * statement. Rows that were loaded before are updated, not added again. Each registration's
+ * opening and closing go into status_change (see historyFor); the Business dataset has no dates,
+ * so it gets none. Then it refreshes the duplicate pairs. alsoInTransaction runs last in the same
+ * transaction. Returns how many rows of
+ * each dataset it handled.
  */
 export async function importParish(
   db: Db,
@@ -239,6 +326,7 @@ export async function importParish(
 ): Promise<{ registrations: number; businesses: number; industries: number }> {
   const regs = registrations.map(fromRegistration);
   const biz = businesses.map(fromBusiness);
+  const today = new Date().toISOString().slice(0, 10);
   return db.transaction(async (tx: Queryable) => {
     const sources = await tx.query<{ id: number; name: string }>(
       'select id, name from source where name in ($1, $2)',
@@ -279,19 +367,52 @@ export async function importParish(
        where group_name is null`,
     );
 
-    for (const [rows, name, upsert] of [
-      [regs, REGISTRATIONS, UPSERT_REGISTRATION],
-      [biz, BUSINESS, UPSERT_BUSINESS],
+    const registered = lastOfEach(regs, (r) => r.account_number);
+    const addressed = lastOfEach(biz, (r) => r.address_id);
+    for (const [rows, name, sql] of [
+      [registered, REGISTRATIONS, UPSERT_REGISTRATION],
+      [addressed, BUSINESS, UPSERT_BUSINESS],
     ] as const) {
       const sourceId = source(name);
-      for (const row of rows) {
-        await tx.query(upsert, [
-          sourceId,
-          row.naics && industryId.get(row.naics),
-          ...COLUMNS.map((c) => row[c]),
-        ]);
+      for (let i = 0; i < rows.length; i += BATCH) {
+        const batch = rows.slice(i, i + BATCH);
+        const values = batch.map((row) => ({
+          source_id: sourceId,
+          industry_id: row.naics ? industryId.get(row.naics) : null,
+          ...Object.fromEntries(Object.keys(COLUMNS).map((c) => [c, row[c as keyof Clean]])),
+        }));
+        if (name !== REGISTRATIONS) {
+          await tx.query(sql, [JSON.stringify(values)]);
+          continue;
+        }
+        // What each registration looked like before this batch changes it.
+        const was = await tx.query<{
+          account_number: string;
+          status: string;
+          has_history: boolean;
+        }>(
+          `select b.account_number, b.status,
+                  exists (select 1 from status_change s where s.business_id = b.id) as has_history
+           from business b where b.account_number = any($1::text[])`,
+          [batch.map((row) => row.account_number)],
+        );
+        const before = new Map(was.map((row) => [row.account_number, row]));
+        const saved = await tx.query<Saved>(sql, [JSON.stringify(values)]);
+        const history = saved.flatMap((s) => historyFor(s, before.get(s.account_number), today));
+        if (history.length > 0) {
+          await tx.query(
+            `insert into status_change (business_id, status, changed_on)
+             select business_id, status, changed_on
+             from jsonb_to_recordset($1::jsonb) as r(business_id integer, status text, changed_on date)`,
+            [JSON.stringify(history)],
+          );
+        }
       }
     }
+    // The duplicates list reads saved pairs (migration 008), so find them again for the new rows.
+    // Counting the rows first lets PostgreSQL plan the long query well: it has no idea how big the table is yet.
+    await tx.exec('analyze business');
+    await tx.exec('select refresh_duplicate_pairs()');
     await alsoInTransaction?.(tx);
     return { registrations: regs.length, businesses: biz.length, industries: industries.size };
   });

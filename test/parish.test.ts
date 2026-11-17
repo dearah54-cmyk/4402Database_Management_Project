@@ -290,3 +290,248 @@ test('a code with no name takes the group of a named code in its 2-digit sector'
   assert.equal(row.group_name, 'Retail Trade');
   await db.close();
 });
+
+// Rows copied from what data.brla.gov really sent on 2026-11-17 (curl, $limit=3&$order=:id).
+const apiRegistration = {
+  taccount: '00338953',
+  tname: 'GLASS ARTISTRY',
+  tlegalname: 'KRISTY M KELLER',
+  tacctlocation: '0009',
+  location: 'Outside EBR Parish',
+  tcontactperson: 'KELLER KRISTY M',
+  topendate: '2017-12-31T00:00:00.000',
+  tstatus: 'C',
+  tclosedate: '2019-04-30T00:00:00.000',
+  taccttype: '9999',
+  typename: 'No Occupational License',
+  tquickopen: 'False',
+  tnaic: '444000',
+  naicname: 'Building Material & Garden Equip & Supplies Dealer',
+  naicgroupname: 'Retail Trade',
+  tfilingstatus: '105257',
+  tphysicaladdress1: '529 BURBRIDGE',
+  tphysicalcity: 'PORT ALLEN',
+  tphysicalstate: 'LA',
+  tphysicalzipcode5: '70767',
+  address_id: 'M',
+  geolocation: {
+    latitude: '30.46218',
+    longitude: '-91.20642',
+    human_address:
+      '{"address": "529 BURBRIDGE", "city": "PORT ALLEN", "state": "LA", "zip": "70767"}',
+  },
+};
+const apiRegistrationNoPoint = {
+  taccount: '00001778',
+  tname: 'AMERICAN MODERN HOME INSURANCE',
+  tlegalname: 'AMERICAN MODERN HOME INSURANCE',
+  location: 'Outside Louisiana',
+  topendate: '1995-01-01T00:00:00.000',
+  tstatus: 'O',
+  tnaic: '524000',
+  naicname: 'Insurance Carriers & Related Activities',
+  naicgroupname: 'Finance and Insurance',
+  tphysicaladdress1: 'P.O. BOX 5323',
+  tphysicalcity: 'CINCINNATI',
+  tphysicalstate: 'OH',
+  tphysicalzipcode5: '45201',
+  address_id: 'L',
+  geolocation: {
+    human_address:
+      '{"address": "P.O. BOX 5323", "city": "CINCINNATI", "state": "OH", "zip": "45201"}',
+  },
+};
+const apiBusiness = {
+  business_name: '100 BLACK MEN OF METROPOLITAN BATON ROUGE',
+  full_address: '2050 N FOSTER DR',
+  city: 'BATON ROUGE',
+  zip: '70806',
+  business_naics_code: '813410',
+  phone_number: '225-356-9444',
+  website: 'http://100blackmenbr.org',
+  abc: 'No',
+  address_authority: 'BATON ROUGE',
+  address_id: '52422',
+  the_geom: { type: 'Point', coordinates: [-91.139358595984, 30.467363564781] },
+  home_based_business: 'No',
+};
+
+test('rows as the API sends them: the point is an object in JSON, and may be missing', async () => {
+  const api = await freshDb();
+  await importParish(api, [apiRegistration, apiRegistrationNoPoint], [apiBusiness]);
+  const rows = await api.query<Record<string, unknown>>(
+    'select account_number, address_id, latitude, longitude, in_parish, phone, website from business order by id',
+  );
+  assert.deepEqual(rows, [
+    {
+      account_number: '00338953',
+      address_id: '105257',
+      latitude: 30.46218,
+      longitude: -91.20642,
+      in_parish: false,
+      phone: null,
+      website: null,
+    },
+    {
+      account_number: '00001778',
+      address_id: null,
+      latitude: null,
+      longitude: null,
+      in_parish: false,
+      phone: null,
+      website: null,
+    },
+    {
+      account_number: null,
+      address_id: '52422',
+      latitude: 30.467363564781,
+      longitude: -91.139358595984,
+      in_parish: true,
+      phone: '225-356-9444',
+      website: 'http://100blackmenbr.org',
+    },
+  ]);
+  await api.close();
+});
+
+const history = (d: Awaited<ReturnType<typeof freshDb>>) =>
+  d.query<{
+    account_number: string;
+    status: string;
+    changed_on: string;
+    account_id: number | null;
+  }>(
+    `select b.account_number, s.status, s.changed_on, s.account_id
+     from status_change s join business b on b.id = s.business_id
+     order by b.account_number, s.id`,
+  );
+
+test('the first load gives a registration an open row and, when closed, a closed row', async () => {
+  const h = await freshDb();
+  await importParish(h, [apiRegistration, apiRegistrationNoPoint, registration()], []);
+  assert.deepEqual(await history(h), [
+    { account_number: '00000001', status: 'open', changed_on: '2015-03-02', account_id: null },
+    { account_number: '00001778', status: 'open', changed_on: '1995-01-01', account_id: null },
+    { account_number: '00338953', status: 'open', changed_on: '2017-12-31', account_id: null },
+    { account_number: '00338953', status: 'closed', changed_on: '2019-04-30', account_id: null },
+  ]);
+  await h.close();
+});
+
+test('an open date that is not known gives no open row, and the Business dataset gives no history', async () => {
+  const h = await freshDb();
+  await importParish(h, [registration({ topendate: '' })], [business()]);
+  assert.deepEqual(await history(h), []);
+  await h.close();
+});
+
+test('running the import again adds no status rows, and a changed status adds one', async () => {
+  const h = await freshDb();
+  const open = registration({ taccount: '00000007' });
+  await importParish(h, [open], []);
+  await importParish(h, [open], []);
+  assert.equal((await history(h)).length, 1);
+
+  // It closes: the row is dated the day the data says.
+  const closed = registration({
+    taccount: '00000007',
+    tstatus: 'C',
+    tclosedate: '2024-06-30T00:00:00.000',
+  });
+  await importParish(h, [closed], []);
+  await importParish(h, [closed], []);
+  assert.deepEqual(
+    (await history(h)).map((r) => [r.status, r.changed_on]),
+    [
+      ['open', '2015-03-02'],
+      ['closed', '2024-06-30'],
+    ],
+  );
+
+  // It opens again: the data has no day for that, so the row is dated today.
+  await importParish(h, [open], []);
+  const today = new Date().toISOString().slice(0, 10);
+  assert.deepEqual(
+    (await history(h)).map((r) => [r.status, r.changed_on]),
+    [
+      ['open', '2015-03-02'],
+      ['closed', '2024-06-30'],
+      ['open', today],
+    ],
+  );
+  await h.close();
+});
+
+test('a registration stored before history existed gets its history on the next import', async () => {
+  const h = await freshDb();
+  await importParish(h, [registration({ taccount: '00000008' })], []);
+  await h.exec('delete from status_change');
+  await importParish(h, [registration({ taccount: '00000008' })], []);
+  assert.equal((await history(h)).length, 1);
+  await h.close();
+});
+
+test('what a curator changed survives a re-import, except the status', async () => {
+  const h = await freshDb();
+  await importParish(h, [registration({ taccount: '00000009' })], [business({ address_id: '9' })]);
+  await h.exec(`update business set name = 'CURATOR NAME', street = '1 NEW ST', zip = '70801',
+    phone = '225-000-0000', website = 'http://curator.example', industry_id = null,
+    edited_at = now() where account_number = '00000009' or address_id = '9'`);
+  await importParish(
+    h,
+    [
+      registration({
+        taccount: '00000009',
+        tstatus: 'C',
+        tclosedate: '2023-01-31T00:00:00.000',
+        tname: 'IMPORT NAME',
+        legal_name: 'x',
+        tlegalname: 'NEW LEGAL NAME',
+      }),
+    ],
+    [business({ address_id: '9', business_name: 'IMPORT NAME', phone_number: '225-111-1111' })],
+  );
+  const rows = await h.query<Record<string, unknown>>(
+    `select name, legal_name, street, zip, phone, website, industry_id, status, closed_on
+     from business where account_number = '00000009' or address_id = '9' order by id`,
+  );
+  assert.deepEqual(rows[0], {
+    name: 'CURATOR NAME',
+    legal_name: 'NEW LEGAL NAME',
+    street: '1 NEW ST',
+    zip: '70801',
+    phone: '225-000-0000',
+    website: 'http://curator.example',
+    industry_id: null,
+    status: 'closed',
+    closed_on: '2023-01-31',
+  });
+  assert.equal(rows[1].name, 'CURATOR NAME');
+  assert.equal(rows[1].phone, '225-000-0000');
+  assert.equal((await history(h)).at(-1)?.status, 'closed');
+  await h.close();
+});
+
+test('more rows than one batch load fully, and a key that repeats keeps its last row', async () => {
+  const h = await freshDb();
+  // Each row has its own address and ZIP, so no pair of them looks like a duplicate.
+  const many = Array.from({ length: 2500 }, (_, i) =>
+    registration({
+      taccount: String(i + 1).padStart(8, '0'),
+      tname: `SHOP ${i + 1}`,
+      tfilingstatus: String(i + 1),
+      tphysicalzipcode5: String(10000 + i),
+    }),
+  );
+  many.push(registration({ taccount: '00000001', tname: 'SHOP ONE AGAIN' }));
+  const result = await importParish(h, many, []);
+  assert.equal(result.registrations, 2501, 'counts every row it was given');
+  const [{ n }] = await h.query<{ n: number }>('select count(*) as n from business');
+  assert.equal(n, 2500);
+  const [{ name }] = await h.query<{ name: string }>(
+    "select name from business where account_number = '00000001'",
+  );
+  assert.equal(name, 'SHOP ONE AGAIN');
+  assert.equal((await history(h)).length, 2500);
+  await h.close();
+});
