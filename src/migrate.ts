@@ -93,9 +93,11 @@ export async function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
   const csvs = CSV_SAMPLES.filter((f) => existsSync(join(dir, f)));
   if (rows.length > 0) {
     const loaded = new Set(rows.map((row) => row.name));
-    const missing = [...(await readdir(dir)).filter((f) => f.endsWith('.sql')), ...csvs].filter(
-      (f) => !loaded.has(`sample/${f}`),
-    );
+    const missing = [
+      ...(await readdir(dir)).filter((f) => f.endsWith('.sql')),
+      ...csvs,
+      ...(csvs.length === 2 ? ['generated'] : []),
+    ].filter((f) => !loaded.has(`sample/${f}`));
     if (missing.length > 0) {
       console.log(
         `Not loaded yet: db/sample/${missing.join(', ')}. Run npm run reset to load them.`,

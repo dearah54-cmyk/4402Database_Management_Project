@@ -78,6 +78,16 @@ test('the sample rows load into a new database with the generated data, once', a
   await db.close();
 });
 
+test('a database loaded before the generated data existed is told to run npm run reset', async (t) => {
+  const db = await freshDb();
+  await loadSamples(db);
+  await db.exec("delete from schema_migrations where name = 'sample/generated'");
+  const log = t.mock.method(console, 'log', () => {});
+  assert.deepEqual(await loadSamples(db), []);
+  assert.match(String(log.mock.calls[0]?.arguments[0]), /generated.*npm run reset/);
+  await db.close();
+});
+
 test('sample rows load into a new database only, even when a migration has the same file name', async (t) => {
   const db = await freshDb();
   const dir = await folderWith({

@@ -258,3 +258,58 @@ test('with no businesses there is nothing to build on, and nothing is written', 
   assert.equal(await count(db, 'account'), 0);
   await db.close();
 });
+
+test('an approved suggestion is applied to its business', async () => {
+  const db = await database();
+  await generateData(db);
+  // Every approved fix is on its business, and the business shows it was edited.
+  assert.equal(
+    await count(
+      db,
+      `suggestion s join business b on b.id = s.business_id
+       where s.status = 'approved'
+         and (b.edited_at is null
+           or (s.proposed ? 'phone' and b.phone is distinct from s.proposed->>'phone')
+           or (s.proposed ? 'website' and b.website is distinct from s.proposed->>'website')
+           or (s.proposed ? 'street' and b.street is distinct from s.proposed->>'street'))`,
+    ),
+    0,
+  );
+  assert.ok(
+    (await count(db, "suggestion where status = 'approved' and business_id is not null")) > 0,
+  );
+  // Approving a new business would add a row, and the sample data keeps the parish's rows only.
+  assert.equal(await count(db, "suggestion where status = 'approved' and business_id is null"), 0);
+  await db.close();
+});
+
+test('the API calls use only paths and statuses the API can log', async () => {
+  const db = await database();
+  await generateData(db);
+  const statuses = await db.query<{ status: number }>(
+    'select distinct status from api_request order by status',
+  );
+  assert.deepEqual(
+    statuses.map((s) => s.status),
+    [200, 400, 404, 500],
+  );
+  assert.equal(await count(db, "api_request where path like '/api/industries%'"), 0);
+  await db.close();
+});
+
+test('every note is dated after its lead', async () => {
+  const db = await database();
+  await generateData(db);
+  assert.equal(
+    await count(db, 'note n join lead l on l.id = n.lead_id where n.created_at < l.created_at'),
+    0,
+  );
+  await db.close();
+});
+
+test('a scale with too many people for the list of names is refused', async () => {
+  const db = await database();
+  await assert.rejects(generateData(db, { scale: 11 }), /scale is too big/);
+  assert.equal(await count(db, 'account'), 5);
+  await db.close();
+});

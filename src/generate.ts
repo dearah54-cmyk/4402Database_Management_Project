@@ -94,13 +94,14 @@ const FIXES: [string, string[]][] = [
   ['website', ['https://example.com/shop', 'https://example.org', 'https://example.net/home']],
   ['street', ['100 Main St', '2250 Government St', '7400 Perkins Rd']],
 ];
-const PATHS = ['/api/businesses', '/api/businesses/{id}', '/api/industries'];
+// Only what the API can log: a call with no working key gets a 401 before it is logged, and the
+// API has no other paths and no rate limit.
+const PATHS = ['/api', '/api/businesses?q=cafe', '/api/businesses/{id}'];
 // The HTTP status of an API call, as how many chances out of 100.
 const STATUSES: [number, number][] = [
-  [200, 86],
-  [404, 6],
-  [401, 3],
-  [429, 3],
+  [200, 88],
+  [400, 5],
+  [404, 5],
   [500, 2],
 ];
 
@@ -173,6 +174,9 @@ export async function generateData(
       Array.from({ length: k }, () => businessIds[used++ % businessIds.length]);
 
     // --- People: the sample person first (if there is one), then about six more of each role.
+    if (n(6) * ROLES.length > FIRST_NAMES.length * LAST_NAMES.length) {
+      throw new Error('scale is too big: there are not enough different names.');
+    }
     const taken = new Set(Object.values(SAMPLE_PEOPLE).map((p) => p.name));
     const people = {} as Record<Role, number[]>;
     for (const role of ROLES) {
@@ -202,7 +206,7 @@ export async function generateData(
         // Every third suggestion is a new business, so it names no existing one.
         const isNew = i % 3 === 2;
         const [field, values] = pick(FIXES);
-        const proposed = isNew
+        const proposed: Record<string, string> = isNew
           ? {
               name: `${pick(LAST_NAMES)} ${pick(['Cafe', 'Hardware', 'Salon', 'Bakery'])}`,
               street: pick(FIXES[2][1]),
@@ -211,15 +215,18 @@ export async function generateData(
         const day = int(0, 14);
         const created = at(day, int(8 * 60, 18 * 60));
         const roll = next();
-        const status = roll < 0.4 ? 'pending' : roll < 0.75 ? 'approved' : 'rejected';
+        // A new business is never approved here: approving would add a business, and the sample
+        // data keeps exactly the parish's rows.
+        const status = roll < 0.4 ? 'pending' : roll < 0.75 && !isNew ? 'approved' : 'rejected';
         const decidedBy = status === 'pending' ? null : curator();
         const decidedAt = status === 'pending' ? null : at(day + int(1, 3), int(9 * 60, 17 * 60));
+        const businessId = isNew ? null : take(1)[0];
         await tx.query(
           `insert into suggestion (account_id, business_id, proposed, note, status, decided_by_id, decided_at, created_at)
            values ($1, $2, $3, $4, $5, $6, $7, $8)`,
           [
             contributor,
-            isNew ? null : take(1)[0],
+            businessId,
             JSON.stringify(proposed),
             next() < 0.5 ? 'I saw this on their sign.' : null,
             status,
@@ -228,6 +235,20 @@ export async function generateData(
             created,
           ],
         );
+        // An approved suggestion has been applied: its fields are on the business.
+        if (status === 'approved') {
+          await tx.query(
+            `update business set phone = coalesce($1, phone), website = coalesce($2, website),
+                    street = coalesce($3, street), edited_at = $4 where id = $5`,
+            [
+              proposed.phone ?? null,
+              proposed.website ?? null,
+              proposed.street ?? null,
+              decidedAt,
+              businessId,
+            ],
+          );
+        }
       }
     }
 
@@ -305,7 +326,7 @@ export async function generateData(
             const noteDay = day + int(0, 9);
             await tx.query(
               'insert into note (account_id, lead_id, body, created_at, updated_at) values ($1, $2, $3, $4, $4)',
-              [seller, lead.id, pick(NOTES), at(noteDay, int(9 * 60, 17 * 60))],
+              [seller, lead.id, pick(NOTES), at(noteDay, int(12 * 60, 17 * 60))],
             );
           }
         }
