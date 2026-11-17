@@ -190,6 +190,14 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
         ).rows
           .filter((other) => other.id !== b.id)
           .slice(0, 10);
+  const hours = await c.var.db.query<{ weekday: number; opens_at: string; closes_at: string }>(
+    'select weekday, opens_at, closes_at from business_hours where business_id = $1',
+    [b.id],
+  );
+  const services = await c.var.db.query<{ name: string; description: string }>(
+    'select name, description from service where business_id = $1 order by name, id',
+    [b.id],
+  );
   const user = c.var.user;
   const yesNo = (value: boolean | null) => (value === null ? '' : value ? 'Yes' : 'No');
   const fields: [string, Child][] = [
@@ -248,6 +256,38 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
           </tr>
         </tbody>
       </table>
+      {(hours.length > 0 || services.length > 0) && (
+        <>
+          <h2>Hours and services</h2>
+          {hours.length > 0 && (
+            <table>
+              <tbody>
+                {weekdays.map((day, i) => {
+                  const open = hours.find((h) => h.weekday === i);
+                  return (
+                    <tr>
+                      <th scope="row">{day}</th>
+                      <td>
+                        {open ? `${clock(open.opens_at)} to ${clock(open.closes_at)}` : 'Closed'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          {services.length > 0 && (
+            <ul>
+              {services.map((s) => (
+                <li>
+                  {s.name}
+                  {s.description && `: ${s.description}`}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
       {/* A merged business has no role links: the screens they lead to answer 404 for it. */}
       {user && !b.merged_into_id && (
         <>
@@ -283,6 +323,14 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
     </Page>,
   );
 });
+
+const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** A time as the database gives it, '17:30:00', in the way people say it here: '5:30 PM'. */
+function clock(time: string): string {
+  const [hour, minute] = time.split(':').map(Number);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+}
 
 /** What each role can do with a business, and where. The role's own screen does the work. */
 const actions: Record<Role, (id: number) => Child> = {
