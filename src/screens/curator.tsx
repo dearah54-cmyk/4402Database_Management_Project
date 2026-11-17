@@ -13,7 +13,9 @@
 //   GET  /curator/duplicates               pairs that look like one business, with Keep left / Keep right
 //
 // Nothing is deleted. A business is closed or merged, and a suggestion or claim is rejected.
-// Every change to a business sets edited_at, so a re-import keeps the curator's work.
+// Every change to a business sets edited_at, so a re-import keeps the curator's edited fields.
+// A registration's status still follows the parish data. The Business dataset has no status,
+// so a re-import leaves a closed or reopened business of that dataset as the curator set it.
 //
 // A merge sets merged_into_id on the business that goes away. Businesses that were already
 // merged into it are moved to the one we keep. That way a merged business always points

@@ -39,7 +39,7 @@ Stuck for more than a day? Say so in the group chat.
 
 ## Change the schema
 
-- Add `db/migrations/009_name.sql` with the next free number (`001` to `008` are taken). It applies when `npm run dev` starts; if it is already running, press Enter in its window.
+- Add `db/migrations/008_name.sql` with the next free number (`001` to `007` are taken). It applies when `npm run dev` starts; if it is already running, press Enter in its window.
 - Edited your own migration before it merged? Run `npm run reset`.
 - Same number as a teammate's? Whoever merges second renumbers theirs and runs `npm run reset`.
 - Put the rules in the database: `not null`, `unique`, `check`, foreign keys. Screens show its reason for refusing a row.
@@ -57,8 +57,8 @@ SQL style: lowercase, `snake_case`, singular table names, and `id integer genera
 
 ## Who is signed in
 
-- `c.var.user` is the signed-in person (`id`, `name`, `role`), or `undefined` if nobody is. The sample people (one per role) sign in at `/sign-in`.
-- `only('seller')` is a one-line gate. Put it before the handler: `leads.get('/', only('seller'), async (c) => …)`. A signed-out visitor goes to sign in, and the wrong role gets a 403 page.
+- `c.var.user` is the signed-in person (`id`, `name`, `role`), or `undefined` if nobody is. Everyone in the sample data, 7 per role, signs in at `/sign-in`; the first in each group is the sample person.
+- `only('seller')` is a one-line gate. Put it before the handler: `leads.get('/', only('seller'), async (c) => …)`. A screen that is all one role can say `screen.use('*', only('seller'))` once instead. A signed-out visitor goes to sign in, and the wrong role gets a 403 page.
 - A private table, such as a seller's leads, hides one person's rows from everyone else. Give the table an `account_id`, then add these two lines in its migration:
 
   ```sql
@@ -74,7 +74,7 @@ SQL style: lowercase, `snake_case`, singular table names, and `id integer genera
 
 ## Add a screen
 
-1. Copy `src/screens/sources.tsx` to a new file, such as `businesses.tsx`. Nothing else to edit: its address is its file name (`/businesses`) and its `title` is its menu link.
+1. Copy `src/screens/sources.tsx` to a new file, such as `businesses.tsx`. Nothing else to edit: its address is its file name (`/businesses`) and its `title` is its menu link. `export const roles: Role[] = ['seller']` shows that link only to sellers.
 2. Copy `test/sources.test.ts` to test it.
 3. Write plain HTML: Pico (`public/pico.classless.css`) styles it. The only class is `error`, for a form's error line. Each button sits in its own `<p>`, because Pico does not space buttons. A lone checkbox sits in a `<fieldset>`.
 

@@ -28,6 +28,7 @@ const stages = ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'];
 
 const leadLists = new Hono<AppEnv>();
 export default leadLists;
+leadLists.use('*', only('seller'));
 
 // What to tell the seller when the database refuses a row, by constraint name.
 const reasons: Record<string, string> = {
@@ -42,7 +43,7 @@ const reasonFor = (err: unknown): string | undefined => {
   return constraint ? reasons[constraint] : undefined;
 };
 
-/** The seller's id. Every route below starts with only('seller'), so someone is signed in. */
+/** The seller's id. Every route below is behind only('seller'), so someone is signed in. */
 const me = (c: Context<AppEnv>) => c.var.user!.id;
 
 /** Text from a form field, tidied: no NUL characters (PostgreSQL refuses them) and no spaces at the ends. */
@@ -132,9 +133,9 @@ async function listsPage(c: Context<AppEnv>, draft = '', error?: string) {
   );
 }
 
-leadLists.get('/', only('seller'), async (c) => c.html(await listsPage(c)));
+leadLists.get('/', async (c) => c.html(await listsPage(c)));
 
-leadLists.post('/', only('seller'), async (c) => {
+leadLists.post('/', async (c) => {
   const name = field(await c.req.parseBody(), 'name');
   try {
     await asUser(c.var.db, me(c), async (tx) => {
@@ -244,12 +245,12 @@ async function listPage(
   );
 }
 
-leadLists.get('/:listId{[0-9]{1,9}}', only('seller'), async (c) => {
+leadLists.get('/:listId{[0-9]{1,9}}', async (c) => {
   const page = await listPage(c, Number(c.req.param('listId')));
   return page ? c.html(page) : c.notFound();
 });
 
-leadLists.post('/leads', only('seller'), async (c) => {
+leadLists.post('/leads', async (c) => {
   const form = await c.req.parseBody();
   const businessId = idOf(form.business_id);
   // A list is optional. A list that is given but is not a number is no list at all.
@@ -297,7 +298,7 @@ leadLists.post('/leads', only('seller'), async (c) => {
   return c.redirect(`/lead-lists/${result.listId}`, 303);
 });
 
-leadLists.post('/leads/:leadId{[0-9]{1,9}}/stage', only('seller'), async (c) => {
+leadLists.post('/leads/:leadId{[0-9]{1,9}}/stage', async (c) => {
   const leadId = Number(c.req.param('leadId'));
   const stage = field(await c.req.parseBody(), 'stage');
   let listId: number | undefined;
@@ -322,7 +323,7 @@ leadLists.post('/leads/:leadId{[0-9]{1,9}}/stage', only('seller'), async (c) => 
   return listId === undefined ? c.notFound() : c.redirect(`/lead-lists/${listId}`, 303);
 });
 
-leadLists.post('/leads/:leadId{[0-9]{1,9}}/delete', only('seller'), async (c) => {
+leadLists.post('/leads/:leadId{[0-9]{1,9}}/delete', async (c) => {
   const [lead] = await asUser(c.var.db, me(c), (tx) =>
     tx.query<{ lead_list_id: number }>('delete from lead where id = $1 returning lead_list_id', [
       Number(c.req.param('leadId')),
@@ -406,12 +407,12 @@ async function leadPage(
   );
 }
 
-leadLists.get('/leads/:leadId{[0-9]{1,9}}', only('seller'), async (c) => {
+leadLists.get('/leads/:leadId{[0-9]{1,9}}', async (c) => {
   const page = await leadPage(c, Number(c.req.param('leadId')));
   return page ? c.html(page) : c.notFound();
 });
 
-leadLists.post('/leads/:leadId{[0-9]{1,9}}/notes', only('seller'), async (c) => {
+leadLists.post('/leads/:leadId{[0-9]{1,9}}/notes', async (c) => {
   const leadId = Number(c.req.param('leadId'));
   const body = field(await c.req.parseBody(), 'body');
   try {
@@ -435,7 +436,7 @@ leadLists.post('/leads/:leadId{[0-9]{1,9}}/notes', only('seller'), async (c) => 
   return c.redirect(`/lead-lists/leads/${leadId}`, 303);
 });
 
-leadLists.post('/notes/:noteId{[0-9]{1,9}}', only('seller'), async (c) => {
+leadLists.post('/notes/:noteId{[0-9]{1,9}}', async (c) => {
   const body = field(await c.req.parseBody(), 'body');
   const noteId = Number(c.req.param('noteId'));
   let leadId: number | undefined;
@@ -459,7 +460,7 @@ leadLists.post('/notes/:noteId{[0-9]{1,9}}', only('seller'), async (c) => {
   return leadId === undefined ? c.notFound() : c.redirect(`/lead-lists/leads/${leadId}`, 303);
 });
 
-leadLists.post('/notes/:noteId{[0-9]{1,9}}/delete', only('seller'), async (c) => {
+leadLists.post('/notes/:noteId{[0-9]{1,9}}/delete', async (c) => {
   const [note] = await asUser(c.var.db, me(c), (tx) =>
     tx.query<{ lead_id: number }>('delete from note where id = $1 returning lead_id', [
       Number(c.req.param('noteId')),

@@ -24,6 +24,7 @@ export const roles: Role[] = ['owner'];
 
 const myBusiness = new Hono<AppEnv>();
 export default myBusiness;
+myBusiness.use('*', only('owner'));
 
 // What to tell the owner when the database refuses a row, by constraint name.
 const reasons: Record<string, string> = {
@@ -47,7 +48,7 @@ type Claim = { id: number; business_id: number; name: string; status: string; cr
 type Hours = { opens: string; closes: string };
 type Service = { id: number; name: string; description: string };
 
-myBusiness.get('/', only('owner'), async (c) => {
+myBusiness.get('/', async (c) => {
   const claims = await c.var.db.query<Claim>(
     `select c.id, c.business_id, b.name, c.status, c.created_at::date::text as created_at
      from claim c join business b on b.id = c.business_id
@@ -106,7 +107,7 @@ async function claimable(c: Context<AppEnv>, id: unknown) {
   return business;
 }
 
-myBusiness.get('/claim', only('owner'), async (c) => {
+myBusiness.get('/claim', async (c) => {
   const business = await claimable(c, c.req.query('business'));
   if (!business) return c.notFound();
   const [live] = await c.var.db.query<{ status: string }>(
@@ -116,7 +117,7 @@ myBusiness.get('/claim', only('owner'), async (c) => {
   return c.html(<ClaimPage business={business} live={live?.status} evidence="" />);
 });
 
-myBusiness.post('/claim', only('owner'), async (c) => {
+myBusiness.post('/claim', async (c) => {
   const form = await c.req.parseBody();
   const business = await claimable(c, form.business_id);
   if (!business) return c.notFound();
@@ -218,7 +219,7 @@ async function managePage(
   );
 }
 
-myBusiness.get('/:businessId{[0-9]{1,9}}', only('owner'), async (c) => {
+myBusiness.get('/:businessId{[0-9]{1,9}}', async (c) => {
   const business = await managed(c);
   if (!business) return c.notFound();
   return c.html(await managePage(c, business));
@@ -226,7 +227,7 @@ myBusiness.get('/:businessId{[0-9]{1,9}}', only('owner'), async (c) => {
 
 const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/;
 
-myBusiness.post('/:businessId{[0-9]{1,9}}/hours', only('owner'), async (c) => {
+myBusiness.post('/:businessId{[0-9]{1,9}}/hours', async (c) => {
   const business = await managed(c);
   if (!business) return c.notFound();
   const form = await c.req.parseBody();
@@ -271,7 +272,7 @@ myBusiness.post('/:businessId{[0-9]{1,9}}/hours', only('owner'), async (c) => {
   return c.redirect(`/my-business/${business.id}`, 303);
 });
 
-myBusiness.post('/:businessId{[0-9]{1,9}}/services', only('owner'), async (c) => {
+myBusiness.post('/:businessId{[0-9]{1,9}}/services', async (c) => {
   const business = await managed(c);
   if (!business) return c.notFound();
   const form = await c.req.parseBody();
@@ -293,21 +294,17 @@ myBusiness.post('/:businessId{[0-9]{1,9}}/services', only('owner'), async (c) =>
   return c.redirect(`/my-business/${business.id}`, 303);
 });
 
-myBusiness.post(
-  '/:businessId{[0-9]{1,9}}/services/:serviceId{[0-9]{1,9}}/delete',
-  only('owner'),
-  async (c) => {
-    const business = await managed(c);
-    if (!business) return c.notFound();
-    // Only this business's own services: another business's id finds nothing.
-    const deleted = await c.var.db.query(
-      'delete from service where id = $1 and business_id = $2 returning id',
-      [Number(c.req.param('serviceId')), business.id],
-    );
-    if (deleted.length === 0) return c.notFound();
-    return c.redirect(`/my-business/${business.id}`, 303);
-  },
-);
+myBusiness.post('/:businessId{[0-9]{1,9}}/services/:serviceId{[0-9]{1,9}}/delete', async (c) => {
+  const business = await managed(c);
+  if (!business) return c.notFound();
+  // Only this business's own services: another business's id finds nothing.
+  const deleted = await c.var.db.query(
+    'delete from service where id = $1 and business_id = $2 returning id',
+    [Number(c.req.param('serviceId')), business.id],
+  );
+  if (deleted.length === 0) return c.notFound();
+  return c.redirect(`/my-business/${business.id}`, 303);
+});
 
 function ManagePage({
   business,

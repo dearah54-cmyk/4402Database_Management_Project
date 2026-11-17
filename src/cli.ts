@@ -130,9 +130,6 @@ export async function searchCommand(db: Db, args: string[]): Promise<string> {
   ].join('\n');
 }
 
-/** What `queries` prints: every test query with its answer, as Markdown. */
-export const queriesCommand = (db: Db) => runQueries(db);
-
 /** Runs one command on an open database and prints what it makes. Throws UsageError for a bad command. */
 export async function runCommand(
   db: Db,
@@ -147,7 +144,7 @@ export async function runCommand(
     log(await searchCommand(db, args));
   } else if (command === 'queries') {
     if (args.length > 0) throw new UsageError('queries takes no options.');
-    log(await queriesCommand(db));
+    log(await runQueries(db));
   } else {
     throw new UsageError(command ? `Unknown command: ${command}` : 'Say what to do.');
   }

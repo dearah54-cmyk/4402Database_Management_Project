@@ -128,12 +128,11 @@ export async function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
     // same transaction as the rows, so it never runs twice.
     await generateData(db, {
       alsoInTransaction: (tx) =>
-        tx
-          .query('insert into schema_migrations (name, sha256) values ($1, $2)', [
-            'sample/generated',
-            createHash('sha256').update('generated').digest('hex'),
-          ])
-          .then(() => undefined),
+        // schema_migrations needs a hash, and the generated rows have no file, so this one never changes.
+        tx.query('insert into schema_migrations (name, sha256) values ($1, $2)', [
+          'sample/generated',
+          createHash('sha256').update('generated').digest('hex'),
+        ]),
     });
     applied.push('sample/generated');
   }
