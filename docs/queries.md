@@ -2,7 +2,7 @@
 
 Made by `npm test` from `db/queries/`, run on the sample rows in `db/sample/`. Edit the `.sql` files, not this page.
 
-## 1. Which industry groups have the most open businesses in the parish?
+## 1. Which industry groups have the most open business rows in the parish (both datasets counted)?
 
 File: `01_open_by_industry_group.sql`
 
@@ -32,7 +32,7 @@ order by open_businesses desc, industry_group;
 
 And 8 more rows (18 in all).
 
-## 2. How many businesses registered in each year from 2015 to 2025, and how many are still open?
+## 2. How many businesses registered in each year from 2016 to 2025, and how many are still open?
 
 File: `02_registrations_per_year.sql`
 
@@ -41,14 +41,13 @@ select extract(year from opened_on)::integer as opened_year,
        count(*) as registered,
        count(*) filter (where status = 'open') as still_open
 from business
-where opened_on >= '2015-01-01' and opened_on < '2026-01-01'
+where opened_on >= '2016-01-01' and opened_on < '2026-01-01'
 group by extract(year from opened_on)
 order by opened_year;
 ```
 
 | opened\_year | registered | still\_open |
 | ------------ | ---------- | ----------- |
-| 2015         | 72         | 36          |
 | 2016         | 78         | 43          |
 | 2017         | 70         | 38          |
 | 2018         | 75         | 37          |
@@ -58,10 +57,11 @@ order by opened_year;
 | 2022         | 49         | 34          |
 | 2023         | 45         | 33          |
 | 2024         | 44         | 34          |
+| 2025         | 46         | 40          |
 
-And 1 more row (11 in all).
+10 rows.
 
-## 3. Which parish addresses appear in both datasets? (Duplicate candidates: a Business row and the registrations at its address id.)
+## 3. Which parish address ids appear in both datasets (duplicate candidates)?
 
 File: `03_addresses_in_both_datasets.sql`
 
@@ -79,25 +79,25 @@ select b.address_id as address_id,
 from business b
 join registrations r on r.address_id = b.address_id
 where b.account_number is null
-order by r.accounts desc, b.address_id;
+order by r.accounts desc, length(b.address_id), b.address_id;
 ```
 
 | address\_id | business\_name                                 | street                      | registrations |
 | ----------- | ---------------------------------------------- | --------------------------- | ------------- |
-| 136766      | PAYLESS STORAGE                                | 1765 O'NEAL LN              | 14            |
 | 40438       | UPSTAGE THEATRE                                | 1713 WOODDALE BLVD          | 14            |
+| 136766      | PAYLESS STORAGE                                | 1765 O'NEAL LN              | 14            |
 | 47335       | YVETTE MARIE'S CAFE                            | 1857 STE C GOVERNMENT ST    | 13            |
 | 118942      | BATON ROUGE GENERAL MEDICAL CENTER             | 8585 PICARDY AVE            | 11            |
-| 109121      | SCORE - COUNSELORS TO AMERICA'S SMALL BUSINESS | 7117 FLORIDA BLVD           | 10            |
 | 13746       | FRANKLIN ROOTER SERVICE \& VIDEO INSPECTION    | 11888 OLD HAMMOND HWY       | 10            |
 | 15884       | GARDERE VILLAGE SUPERMARKET                    | 1221 STE 1 GARDERE LN       | 10            |
-| 122233      | SAFECO INS CO OF AMERICA                       | 9100 BLUEBONNET CENTRE BLVD | 9             |
+| 109121      | SCORE - COUNSELORS TO AMERICA'S SMALL BUSINESS | 7117 FLORIDA BLVD           | 10            |
 | 46195       | BURGERSMITH                                    | 18303 PERKINS RD E          | 9             |
 | 65631       | W GILBERT FAULK JR                             | 2900 WESTFORK DR            | 9             |
+| 122233      | SAFECO INS CO OF AMERICA                       | 9100 BLUEBONNET CENTRE BLVD | 9             |
 
 And 977 more rows (987 in all).
 
-## 4. Which ZIP codes have more than 20 open parish businesses, and what share of those whose home status we know are home-based?
+## 4. Which ZIP codes have more than 20 open parish business rows (both datasets), and what share of those with a known home status are home-based?
 
 File: `04_zips_with_many_open_businesses.sql`
 
@@ -139,7 +139,7 @@ with capitol as (
 select b.name as business,
        b.street as street,
        coalesce(i.name, 'Industry not named') as industry,
-       round((earth_distance(ll_to_earth(b.latitude, b.longitude), c.spot) / 1609.344)::numeric, 2)::float8 as miles
+       round((earth_distance(ll_to_earth(b.latitude, b.longitude), c.spot) / 1609.344)::numeric, 2) as miles
 from business b
 cross join capitol c
 left join industry i on i.id = b.industry_id
@@ -152,12 +152,12 @@ order by miles, business, street;
 
 | business                                                  | street             | industry                         | miles |
 | --------------------------------------------------------- | ------------------ | -------------------------------- | ----- |
-| OLD STATE CAPITOL GIFT SHOP                               | 100 NORTH BLVD     | Industry not named               | 0     |
+| OLD STATE CAPITOL GIFT SHOP                               | 100 NORTH BLVD     | Industry not named               | 0.00  |
 | OLD STATE CAPITOL GIFT SHOP                               | 100 NORTH BLVD     | Miscellaneous Store Retailers    | 0.04  |
 | OVERTON LEE ATTY                                          | 132 3RD ST         | Industry not named               | 0.09  |
 | SADAF CAFE                                                | 321 NORTH BLVD     | Food Services \& Drinking Places | 0.09  |
 | TOWN SQUARE PIZZA                                         | 321 NORTH BLVD     | Food Services \& Drinking Places | 0.09  |
-| DRINKN \& JAVN                                            | 222 SAINT LOUIS ST | Food Services \& Drinking Places | 0.1   |
+| DRINKN \& JAVN                                            | 222 SAINT LOUIS ST | Food Services \& Drinking Places | 0.10  |
 | GOVERNOR'S OFFICE OF INDIAN AFFAIRS                       | 150 3RD ST         | Industry not named               | 0.11  |
 | WATERMARK BATON ROUGE                                     | 150 3RD ST         | Accommodation                    | 0.11  |
 | BLUEGREEN VACATIONS UNLIMITED INC                         | 201 LAFAYETTE ST   | Nonstore Retailers               | 0.13  |

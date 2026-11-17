@@ -51,7 +51,7 @@ SQL style: lowercase, `snake_case`, singular table names, and `id integer genera
 
 ## Add a test query
 
-- Add `db/queries/01_name.sql`. Its first line asks the question as a comment (`-- Which businesses opened in 2026?`). Under it goes one SQL statement. Give each column its own name, such as `b.name as business, i.name as industry`: two columns with the same name show as one.
+- Add `db/queries/06_name.sql` (01 to 05 are taken). Its first line asks the question as a comment (`-- Which businesses opened in 2026?`). Under it goes one SQL statement. Give each column its own name, such as `b.name as business, i.name as industry`: two columns with the same name show as one.
 - Add an `order by`, and use fixed dates such as `'2026-01-01'`, never `now()` or `current_date`, so the result is the same every time.
 - `npm test` runs every query on the sample rows and writes `docs/queries.md`. Commit it.
 

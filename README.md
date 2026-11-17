@@ -57,7 +57,7 @@ docs/schema.md   the database diagram, drawn by npm test
 docs/queries.md  the test queries and their results, written by npm test
 src/screens/     one file per screen; it mounts itself; copy sources.tsx
 src/account.tsx  who is signed in, and only('seller') to guard a screen
-src/parish.ts     loads the parish datasets (the sample CSVs, later the full download)
+src/parish.ts    loads the parish datasets (the sample CSVs, later the full download)
 src/db.ts        query(), the same on PGlite and PostgreSQL
 test/            what npm test runs
 ```

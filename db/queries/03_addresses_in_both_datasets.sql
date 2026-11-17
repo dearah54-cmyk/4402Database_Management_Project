@@ -1,4 +1,4 @@
--- Which parish addresses appear in both datasets? (Duplicate candidates: a Business row and the registrations at its address id.)
+-- Which parish address ids appear in both datasets (duplicate candidates)?
 with registrations as (
   select address_id, count(*) as accounts
   from business
@@ -12,4 +12,4 @@ select b.address_id as address_id,
 from business b
 join registrations r on r.address_id = b.address_id
 where b.account_number is null
-order by r.accounts desc, b.address_id;
+order by r.accounts desc, length(b.address_id), b.address_id;

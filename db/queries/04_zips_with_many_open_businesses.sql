@@ -1,4 +1,4 @@
--- Which ZIP codes have more than 20 open parish businesses, and what share of those whose home status we know are home-based?
+-- Which ZIP codes have more than 20 open parish business rows (both datasets), and what share of those with a known home status are home-based?
 select zip,
        count(*) as open_businesses,
        count(home_based) as home_status_known,

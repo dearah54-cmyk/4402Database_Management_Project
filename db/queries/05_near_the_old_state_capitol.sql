@@ -5,7 +5,7 @@ with capitol as (
 select b.name as business,
        b.street as street,
        coalesce(i.name, 'Industry not named') as industry,
-       round((earth_distance(ll_to_earth(b.latitude, b.longitude), c.spot) / 1609.344)::numeric, 2)::float8 as miles
+       round((earth_distance(ll_to_earth(b.latitude, b.longitude), c.spot) / 1609.344)::numeric, 2) as miles
 from business b
 cross join capitol c
 left join industry i on i.id = b.industry_id
