@@ -18,7 +18,7 @@ How to read the lines: `||` exactly one, `|o` zero or one, `o{` zero or more, `o
 
 ## Part 1, Public directory
 
-Built in `001`, `003`, `004` and `008`. Migration `007` first drew the duplicates as a view, and `008` saves them in `duplicate_pair`.
+Built in `001`, `003`, `004` and `007`.
 
 ```mermaid
 erDiagram
@@ -130,7 +130,7 @@ erDiagram
 
 Decide:
 
-- [ ] One `business` row per parish account (drawn), or one per place? Registrations has one row per account; the Business dataset has one per address id and no account number. Built as drawn in 003: one row per account, plus one row per Business-dataset row (no account number). Matching the two is lane 3's duplicates work. Built: `duplicate_pair` (008) holds the pairs, which every import refreshes, and a curator merges them on `/curator/duplicates`.
+- [ ] One `business` row per parish account (drawn), or one per place? Registrations has one row per account; the Business dataset has one per address id and no account number. Built as drawn in 003: one row per account, plus one row per Business-dataset row (no account number). Matching the two is lane 3's duplicates work. Built: `duplicate_pair` (007) holds the pairs, which every import refreshes, and a curator merges them on `/curator/duplicates`.
 - [ ] Address as columns on `business` (drawn), or an `address` table keyed by the parish address id? In Registrations that id is in `tfilingstatus`, not `address_id`, and 453 values such as `A-103454` are not numbers. Built as drawn in 003: columns on `business`, with `address_id` as text.
 - [ ] How is a merge of two duplicates recorded so nothing is lost? `merged_into_id` on the duplicate (drawn), or a `merge` table that says who merged, when and why? Built as drawn in 003. Built: the curator screen sets it, and moves any business already merged into the duplicate over to the one kept. Who merged and when is not recorded, only `edited_at`.
 - [ ] Which parish columns do we keep? Left out: `tcontactperson` (often a person's name), `townership`, `taccttype`, `tacctlocation`, `tquickopen`, `tphysicaladdress2`, the mailing address, and Business's `address_authority`. Add any back? Built as drawn in 003: none added back.
@@ -235,10 +235,10 @@ Decide:
 
 ## Built
 
-| Part                 | Migrations              | Tables                                                                                                |
-| -------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| 1 Public directory   | 001, 003, 004, 007, 008 | source, industry, business, status_change, business_hours, service, suggestion, claim, duplicate_pair |
-| 2 Private lead lists | 002, 005                | account, workspace, lead_list, lead, note                                                             |
-| 3 API                | 006                     | api_key, api_request                                                                                  |
+| Part                 | Migrations         | Tables                                                                                                |
+| -------------------- | ------------------ | ----------------------------------------------------------------------------------------------------- |
+| 1 Public directory   | 001, 003, 004, 007 | source, industry, business, status_change, business_hours, service, suggestion, claim, duplicate_pair |
+| 2 Private lead lists | 002, 005           | account, workspace, lead_list, lead, note                                                             |
+| 3 API                | 006                | api_key, api_request                                                                                  |
 
 The five test queries are in `db/queries/` and the generated rows come from `src/generate.ts`.

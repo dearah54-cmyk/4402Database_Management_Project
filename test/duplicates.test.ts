@@ -25,7 +25,7 @@ async function add(name: string, fields: Record<string, unknown> = {}): Promise<
   );
   return id;
 }
-// The view reads pairs that an import saves (migration 008). These tests add rows with plain SQL, so they save the pairs themselves.
+// The view reads pairs that an import saves (migration 007). These tests add rows with plain SQL, so they save the pairs themselves.
 const candidates = async () => {
   await db.exec('select refresh_duplicate_pairs()');
   return db.query<Pair>(
