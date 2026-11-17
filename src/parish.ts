@@ -294,11 +294,11 @@ type StatusRow = { business_id: number; status: string; changed_on: string };
  * nothing if the registration is new, else its status and whether it already has history.
  * A new registration (or one with no history yet) gets the history its dates tell: open on
  * opened_on, closed on closed_on. An older one whose status changed gets one row for the change,
- * dated closed_on, or today when the data gives no day.
+ * dated closed_on when that day comes after its newest row, else today.
  */
 function historyFor(
   saved: Saved,
-  before: { status: string; has_history: boolean } | undefined,
+  before: { status: string; has_history: boolean; last_changed: string | null } | undefined,
   today: string,
 ): StatusRow[] {
   const row = (status: string, changed_on: string) => ({
@@ -308,7 +308,11 @@ function historyFor(
   });
   if (before?.has_history) {
     if (before.status === saved.status) return [];
-    return [row(saved.status, (saved.status === 'closed' && saved.closed_on) || today)];
+    // closed_on dates the change only when it comes after the newest row, such as a curator's
+    // reopening; otherwise the history would not end on the status we now hold.
+    const closedLater =
+      saved.status === 'closed' && saved.closed_on && saved.closed_on > (before.last_changed ?? '');
+    return [row(saved.status, closedLater ? saved.closed_on! : today)];
   }
   const rows: StatusRow[] = [];
   if (saved.opened_on) rows.push(row('open', saved.opened_on));
@@ -400,9 +404,11 @@ export async function importParish(
           account_number: string;
           status: string;
           has_history: boolean;
+          last_changed: string | null;
         }>(
           `select b.account_number, b.status,
-                  exists (select 1 from status_change s where s.business_id = b.id) as has_history
+                  exists (select 1 from status_change s where s.business_id = b.id) as has_history,
+                  (select max(s.changed_on)::text from status_change s where s.business_id = b.id) as last_changed
            from business b where b.account_number = any($1::text[])`,
           [batch.map((row) => row.account_number)],
         );

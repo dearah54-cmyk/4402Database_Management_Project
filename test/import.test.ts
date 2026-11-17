@@ -173,4 +173,12 @@ test('a re-import after a curator reopens a registration adds no repeated status
     `select business_id from status_change group by business_id, status, changed_on having count(*) > 1`,
   );
   assert.equal(repeated.length, 0);
+  // The import closed it again, so its history must end on closed, dated no earlier than the reopening.
+  const [newest] = await db.query<{ status: string; changed_on: string }>(
+    `select s.status, s.changed_on::text as changed_on from status_change s
+     join business b on b.id = s.business_id
+     where b.account_number = '00000005' order by s.changed_on desc, s.id desc limit 1`,
+  );
+  assert.equal(newest.status, 'closed');
+  assert.ok(newest.changed_on >= '2026-11-17', newest.changed_on);
 });
