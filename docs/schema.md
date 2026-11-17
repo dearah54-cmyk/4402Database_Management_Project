@@ -4,14 +4,47 @@
 
 ```mermaid
 erDiagram
+  "account" ||..o{ "api_key" : "account_id"
+  "api_key" ||..o{ "api_request" : "api_key_id"
   "industry" |o..o{ "business" : "industry_id"
   "business" |o..o{ "business" : "merged_into_id"
   "source" ||..o{ "business" : "source_id"
+  "business" ||..o{ "business_hours" : "business_id"
+  "account" ||..o{ "claim" : "account_id"
+  "business" ||..o{ "claim" : "business_id"
+  "account" |o..o{ "claim" : "decided_by_id"
+  "lead_list" ||..o{ "lead" : "account_id, lead_list_id"
+  "business" ||..o{ "lead" : "business_id"
+  "workspace" ||..o{ "lead_list" : "account_id, workspace_id"
+  "lead" ||..o{ "note" : "account_id, lead_id"
+  "business" ||..o{ "service" : "business_id"
+  "account" |o..o{ "status_change" : "account_id"
+  "business" ||..o{ "status_change" : "business_id"
+  "account" ||..o{ "suggestion" : "account_id"
+  "business" |o..o{ "suggestion" : "business_id"
+  "account" |o..o{ "suggestion" : "decided_by_id"
+  "account" ||..o{ "workspace" : "account_id"
   "account" {
     integer id PK
     text name
     text email UK
     text role "what the person may do: it decides which screens they can use"
+  }
+  "api_key" {
+    integer id PK
+    integer account_id FK
+    text name "the owner's own label, such as 'my laptop'"
+    text key_hash UK "hex SHA-256 of the whole key, never the key itself"
+    text key_prefix "the first 8 characters of the key, so a developer can tell their keys apart"
+    timestamptz created_at
+    timestamptz revoked_at "empty while the key works"
+  }
+  "api_request" {
+    integer id PK
+    integer api_key_id FK
+    text path
+    smallint status "the HTTP status we sent back"
+    timestamptz requested_at
   }
   "business" {
     integer id PK
@@ -37,11 +70,58 @@ erDiagram
     boolean has_alcohol_licence "from abc; empty on registrations"
     boolean in_parish "false for registrations located 'Outside EBR Parish' or 'Outside Louisiana'"
   }
+  "business_hours" {
+    integer id PK
+    integer business_id FK, UK
+    smallint weekday UK "0 is Sunday, 6 is Saturday"
+    time opens_at
+    time closes_at
+  }
+  "claim" {
+    integer id PK
+    integer account_id FK "the owner"
+    integer business_id FK
+    text evidence "how the owner proves the business is theirs, such as a phone number"
+    text status
+    integer decided_by_id FK "the curator; set together with decided_at when the status is not pending"
+    timestamptz decided_at
+    timestamptz created_at
+  }
   "industry" {
     integer id PK
     text naics_code UK "6-digit NAICS code, from tnaic or business_naics_code"
     text name "empty for codes that only the Business dataset uses"
     text group_name "the wider group, such as Finance and Insurance; for a code with no name, the group of a named code in the same 2-digit NAICS sector"
+  }
+  "lead" {
+    integer id PK, UK
+    integer account_id FK, UK
+    integer lead_list_id FK, UK
+    integer business_id FK, UK
+    text stage "where the sale stands, from new to won or lost"
+    timestamptz created_at
+    timestamptz updated_at "the screen sets it to now() when it changes the lead"
+  }
+  "lead_list" {
+    integer id PK, UK
+    integer account_id FK, UK
+    integer workspace_id FK, UK
+    text name UK
+    timestamptz created_at
+  }
+  "note" {
+    integer id PK
+    integer account_id FK
+    integer lead_id FK
+    text body
+    timestamptz created_at
+    timestamptz updated_at "the screen sets it to now() when it changes the note"
+  }
+  "service" {
+    integer id PK
+    integer business_id FK, UK
+    text name UK
+    text description
   }
   "source" {
     integer id PK
@@ -49,5 +129,30 @@ erDiagram
     text homepage
     boolean may_store "false: fetch it live, never save a copy"
     text attribution "the credit line we must show, if any"
+  }
+  "status_change" {
+    integer id PK
+    integer business_id FK
+    text status "the status the business changed to"
+    date changed_on
+    integer account_id FK "the curator who recorded it; empty when the import did"
+    timestamptz created_at
+  }
+  "suggestion" {
+    integer id PK
+    integer account_id FK "the contributor"
+    integer business_id FK "empty when the suggestion is a new business"
+    jsonb proposed "only the fields the contributor changed, keyed by business column name, such as {'phone': '225-555-0100'}"
+    text note
+    text status
+    integer decided_by_id FK "the curator; set together with decided_at when the status is not pending"
+    timestamptz decided_at
+    timestamptz created_at
+  }
+  "workspace" {
+    integer id PK, UK
+    integer account_id FK, UK
+    text name
+    timestamptz created_at
   }
 ```
