@@ -10,7 +10,8 @@ Read and follow [CONTRIBUTING.md](CONTRIBUTING.md) before you change anything. T
 - Read and change private rows only through `asUser()`. The plain `db.query` sees every row. Views over private tables use `with (security_invoker = true)`.
 - A curator's change to a business sets `edited_at` in the same statement, so a re-import keeps its edited fields. A registration's status still follows the parish data; the Business dataset has no status, so a re-import never changes it.
 - A test that adds businesses with plain SQL and then reads `duplicate_candidate` must run `select refresh_duplicate_pairs()` first. To empty `business` in a test, use `truncate business cascade`: other tables point at it.
-- Each button in a screen sits in its own `<p>`, and a lone checkbox sits in a `<fieldset>`.
+- A lone button in a screen sits in its own `<p>`. Buttons that belong side by side (Approve and Reject) sit directly in one `<div class="actions">`. A lone checkbox sits in a `<fieldset>`.
+- A number on the front page is one file in `db/metrics/`: line 1 is the title, line 2 is `-- chart: line|bar|tiles|table|dots`, optional `-- note:` lines follow, then one SQL statement with no parameters. Name columns with quoted aliases (`as "Opened"`). Count only `in_parish` businesses with `merged_into_id is null`.
 - Tests never use the network. Do not run `npm run import` to check a change: it downloads about 95,000 businesses and takes minutes.
 - The API (`src/screens/api.tsx`) answers in JSON only and reads the key from the `Authorization` header, never a cookie.
 - Copy the shape of `src/screens/sources.tsx` and `test/sources.test.ts` for new screens and tests. Ask before inventing a new pattern.

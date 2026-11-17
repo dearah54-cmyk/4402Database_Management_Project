@@ -55,6 +55,14 @@ SQL style: lowercase, `snake_case`, singular table names, and `id integer genera
 - Add an `order by`, and use fixed dates such as `'2026-01-01'`, never `now()` or `current_date`, so the result is the same every time.
 - `npm test` runs every query on the sample rows and writes `docs/queries.md`. Commit it.
 
+## Add a number
+
+The front page, `/numbers`, draws every file in `db/metrics/`.
+
+1. Copy a file in `db/metrics/`, such as `04_industries.sql`, to the next free number.
+2. Change its title (line 1), its chart line (line 2: `line`, `bar`, `tiles`, `table` or `dots`) and its SQL. Name the columns with quoted aliases, such as `count(*) as "Open businesses"`: those are the labels people see. Count only `in_parish` businesses that are not merged (`merged_into_id is null`).
+3. Run `npm run dev` and open `/numbers`. `npm test` checks that every file runs.
+
 ## Who is signed in
 
 - `c.var.user` is the signed-in person (`id`, `name`, `role`), or `undefined` if nobody is. Everyone in the sample data, 7 per role, signs in at `/sign-in`; the first in each group is the sample person.
@@ -76,7 +84,7 @@ SQL style: lowercase, `snake_case`, singular table names, and `id integer genera
 
 1. Copy `src/screens/sources.tsx` to a new file, such as `businesses.tsx`. Nothing else to edit: its address is its file name (`/businesses`) and its `title` is its menu link. `export const roles: Role[] = ['seller']` shows that link only to sellers.
 2. Copy `test/sources.test.ts` to test it.
-3. Write plain HTML: Pico (`public/pico.classless.css`) styles it. The only class is `error`, for a form's error line. Each button sits in its own `<p>`, because Pico does not space buttons. A lone checkbox sits in a `<fieldset>`.
+3. Write plain HTML: Pico (`public/pico.classless.css`) styles it, and `public/theme.css` gives it the site's dark look. The only classes are `error`, for a form's error line, and `actions`. A lone button sits in its own `<p>`, because Pico does not space buttons. Buttons that belong side by side, such as Approve and Reject, sit directly in one `<div class="actions">`. A lone checkbox sits in a `<fieldset>`.
 
 `sources.tsx` also shows the search box and pages for a long list. Every file in `src/screens/` is a screen, so code that two screens share goes in `src/`, like `src/list.tsx`.
 
