@@ -19,6 +19,8 @@ flowchart LR
 | Lead lists  | Seller      | `/lead-lists`  | The seller's `lead_list`, `lead` and `note` rows, and each lead's `business` | A `lead_list`; a `lead`; a `note`                                                 | A `lead`'s stage; a `note`                                             | A `lead`; a `note` | WP6     |
 | API keys    | Developer   | `/api-keys`    | The developer's `api_key` rows and their `api_request` count                 | An `api_key`                                                                      | An `api_key` (revoke)                                                  | -                  | WP7     |
 
+Built: the public search, `/businesses` and `/businesses/:id`, open to everyone, signed in or not. It has no editing.
+
 ## How a screen is built
 
 - Copy `src/screens/sources.tsx`, the worked example.

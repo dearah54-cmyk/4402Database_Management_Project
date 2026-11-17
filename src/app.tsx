@@ -24,7 +24,7 @@ export function createApp(db: Db) {
   });
   app.use(signedIn);
 
-  app.get('/', (c) => c.redirect('/sources'));
+  app.get('/', (c) => c.redirect('/businesses'));
   for (const screen of screens) app.route(screen.path, screen.app);
 
   app.onError((err, c) => {

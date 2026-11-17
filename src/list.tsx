@@ -3,6 +3,8 @@
 // page exists, so no count query is needed. See src/screens/sources.tsx.
 
 import type { Context } from 'hono';
+import { getContext } from 'hono/context-storage';
+import type { AppEnv } from './db.ts';
 
 /** Reads ?q= (the search text) and ?page= (a whole number from 1; anything else is page 1). */
 export function paging(c: Context, size = 50) {
@@ -22,10 +24,14 @@ export function SearchBox({ q }: { q: string }) {
   );
 }
 
-/** Previous and Next links that keep the search. Shows nothing when there is only one page. */
-export function Pager({ page, more, q }: { page: number; more: boolean; q: string }) {
+/** Previous and Next links that keep every filter in the address: only page changes. Shows nothing when there is only one page. */
+export function Pager({ page, more }: { page: number; more: boolean }) {
   if (page === 1 && !more) return <></>;
-  const link = (to: number) => `?${new URLSearchParams({ q, page: String(to) })}`;
+  const link = (to: number) => {
+    const params = new URL(getContext<AppEnv>().req.url).searchParams;
+    params.set('page', String(to));
+    return `?${params}`;
+  };
   // Pico puts the first list at the left and the last at the right, so an empty first list keeps Next at the right.
   return (
     <nav aria-label="Pages">

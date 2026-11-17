@@ -60,13 +60,14 @@ erDiagram
     text city
     text state
     text zip "from tphysicalzipcode5"
-    integer address_id "parish address id"
+    text address_id "parish address id"
     float8 latitude "from geolocation"
     float8 longitude "from geolocation"
     text phone "from phone_number"
     text website
     boolean home_based "from home_based_business"
     boolean has_alcohol_licence "from abc"
+    boolean in_parish "false when outside the parish"
   }
   "status_change" {
     integer id PK
@@ -113,12 +114,12 @@ erDiagram
 
 Decide:
 
-- [ ] One `business` row per parish account (drawn), or one per place? Registrations has one row per account; the Business dataset has one per address id and no account number.
-- [ ] Address as columns on `business` (drawn), or an `address` table keyed by the parish address id? In Registrations that id is in `tfilingstatus`, not `address_id`, and 453 values such as `A-103454` are not numbers.
-- [ ] How is a merge of two duplicates recorded so nothing is lost? `merged_into_id` on the duplicate (drawn), or a `merge` table that says who merged, when and why?
-- [ ] Which parish columns do we keep? Left out: `tcontactperson` (often a person's name), `townership`, `taccttype`, `tacctlocation`, `tquickopen`, `tphysicaladdress2`, the mailing address, and Business's `address_authority`. Add any back?
+- [ ] One `business` row per parish account (drawn), or one per place? Registrations has one row per account; the Business dataset has one per address id and no account number. Built as drawn in 003: one row per account, plus one row per Business-dataset row (no account number). Matching the two is lane 3's duplicates work.
+- [ ] Address as columns on `business` (drawn), or an `address` table keyed by the parish address id? In Registrations that id is in `tfilingstatus`, not `address_id`, and 453 values such as `A-103454` are not numbers. Built as drawn in 003: columns on `business`, with `address_id` as text.
+- [ ] How is a merge of two duplicates recorded so nothing is lost? `merged_into_id` on the duplicate (drawn), or a `merge` table that says who merged, when and why? Built as drawn in 003.
+- [ ] Which parish columns do we keep? Left out: `tcontactperson` (often a person's name), `townership`, `taccttype`, `tacctlocation`, `tquickopen`, `tphysicaladdress2`, the mailing address, and Business's `address_authority`. Add any back? Built as drawn in 003: none added back.
 - [ ] Does a `suggestion` hold its changes as one `jsonb` column (drawn), or as one row per field changed?
-- [ ] Does `industry` hold the 65 short NAICS codes in Registrations (drawn), or a full NAICS list? The Business dataset uses 656 codes, 599 of them not in Registrations (3,613 rows).
+- [ ] Does `industry` hold the 65 short NAICS codes in Registrations (drawn), or a full NAICS list? The Business dataset uses 656 codes, 599 of them not in Registrations (3,613 rows). Built in 003: a row for every code either dataset uses, with a name only where Registrations gives one (65 codes). Not a full NAICS list.
 
 ## Part 2, Private lead workspaces
 

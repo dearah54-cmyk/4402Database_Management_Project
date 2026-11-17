@@ -14,6 +14,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Db } from './db.ts';
+import { importParish, parseCsv } from './parish.ts';
 
 const MIGRATIONS = join(import.meta.dirname, '../db/migrations');
 const SAMPLES = join(import.meta.dirname, '../db/sample');
@@ -79,19 +80,48 @@ export async function migrate(db: Db, dir = MIGRATIONS, prefix = ''): Promise<st
   return applied;
 }
 
+// The .csv files in db/sample, as parish rows: registrations first, then the Business dataset.
+const CSV_SAMPLES = ['registrations.csv', 'businesses.csv'];
+
 /** Loads db/sample into a database that has no sample rows yet: the first run, and after npm run reset. Run it after migrate. */
 export async function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
   if (!existsSync(dir)) return [];
   const rows = await db.query<{ name: string }>(
     "select name from schema_migrations where name like 'sample/%'",
   );
-  if (rows.length === 0) return migrate(db, dir, 'sample/');
-  const loaded = new Set(rows.map((row) => row.name));
-  const missing = (await readdir(dir)).filter(
-    (f) => f.endsWith('.sql') && !loaded.has(`sample/${f}`),
-  );
-  if (missing.length > 0) {
-    console.log(`Not loaded yet: db/sample/${missing.join(', ')}. Run npm run reset to load them.`);
+  const csvs = CSV_SAMPLES.filter((f) => existsSync(join(dir, f)));
+  if (rows.length > 0) {
+    const loaded = new Set(rows.map((row) => row.name));
+    const missing = [...(await readdir(dir)).filter((f) => f.endsWith('.sql')), ...csvs].filter(
+      (f) => !loaded.has(`sample/${f}`),
+    );
+    if (missing.length > 0) {
+      console.log(
+        `Not loaded yet: db/sample/${missing.join(', ')}. Run npm run reset to load them.`,
+      );
+    }
+    return [];
   }
-  return [];
+
+  const applied = await migrate(db, dir, 'sample/');
+  if (csvs.length === 2) {
+    const [registrations, businesses] = await Promise.all(
+      csvs.map((f) => readFile(join(dir, f), 'utf8')),
+    );
+    // Recorded in the import's own transaction, so rows and record are saved together or not at all.
+    await importParish(db, parseCsv(registrations), parseCsv(businesses), async (tx) => {
+      for (const [f, csv] of [
+        [csvs[0], registrations],
+        [csvs[1], businesses],
+      ]) {
+        const sha256 = createHash('sha256').update(csv.replaceAll('\r\n', '\n')).digest('hex');
+        await tx.query('insert into schema_migrations (name, sha256) values ($1, $2)', [
+          `sample/${f}`,
+          sha256,
+        ]);
+      }
+    });
+    applied.push(...csvs.map((f) => `sample/${f}`));
+  }
+  return applied;
 }
