@@ -270,6 +270,14 @@ export async function importParish(
       );
       industryId.set(code, row.id);
     }
+    // A code with no name still belongs to a group: the first two digits are its NAICS sector,
+    // and in the parish data each sector has one group. Take it from a named code in that sector.
+    await tx.exec(
+      `update industry set group_name = (
+         select min(n.group_name) from industry n
+         where n.group_name is not null and left(n.naics_code, 2) = left(industry.naics_code, 2))
+       where group_name is null`,
+    );
 
     for (const [rows, name, upsert] of [
       [regs, REGISTRATIONS, UPSERT_REGISTRATION],

@@ -11,7 +11,7 @@ create table industry (
 );
 comment on column industry.naics_code is '6-digit NAICS code, from tnaic or business_naics_code';
 comment on column industry.name is 'empty for codes that only the Business dataset uses';
-comment on column industry.group_name is 'the wider group, such as Finance and Insurance; empty when name is';
+comment on column industry.group_name is 'the wider group, such as Finance and Insurance; for a code with no name, the group of a named code in the same 2-digit NAICS sector';
 
 -- One row per parish registration (an account), plus one per Business-dataset row (an address).
 -- The same business can be in both, as two rows. Finding such pairs is the duplicates work;

@@ -19,18 +19,18 @@ order by open_businesses desc, industry_group;
 
 | industry\_group                                  | open\_businesses | percent\_of\_all |
 | ------------------------------------------------ | ---------------- | ---------------- |
-| No industry group                                | 749              | 26               |
-| Retail Trade                                     | 629              | 22               |
-| Other Services (except Public Administration)    | 592              | 21               |
-| Professional, Scientific, and Technical Services | 181              | 6                |
-| Construction                                     | 166              | 6                |
-| Health Care and Social Assistance                | 138              | 5                |
-| Accommodation and Food Services                  | 137              | 5                |
-| Wholesale Trade                                  | 54               | 2                |
-| Transportation and Warehousing                   | 41               | 1                |
-| Manufacturing                                    | 39               | 1                |
+| Retail Trade                                     | 800              | 28               |
+| Other Services (except Public Administration)    | 684              | 24               |
+| Health Care and Social Assistance                | 244              | 8                |
+| Professional, Scientific, and Technical Services | 226              | 8                |
+| Construction                                     | 192              | 7                |
+| Accommodation and Food Services                  | 157              | 5                |
+| No industry group                                | 118              | 4                |
+| Finance and Insurance                            | 72               | 2                |
+| Wholesale Trade                                  | 69               | 2                |
+| Manufacturing                                    | 60               | 2                |
 
-And 8 more rows (18 in all).
+And 9 more rows (19 in all).
 
 ## 2. How many businesses registered in each year from 2016 to 2025, and how many are still open?
 

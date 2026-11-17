@@ -64,7 +64,7 @@ businesses.get('/', async (c) => {
     params,
   );
   const industries = await c.var.db.query<Industry>(
-    'select id, naics_code, name, group_name from industry order by name is null, group_name, name, naics_code',
+    'select id, naics_code, name, group_name from industry order by group_name is null, group_name, name is null, name, naics_code',
   );
   return c.html(
     <Page title="Businesses">
@@ -234,13 +234,13 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
 });
 
 /**
- * The industries grouped by group name, in order. Named industries with no group go under "Other".
- * Codes only the Business dataset uses have no name; they go last, so no business is out of reach.
+ * The industries grouped by group name, in order; a code with no group goes under "Other".
+ * Codes only the Business dataset uses have no name; they sit last in their group, shown by code.
  */
 function groups(industries: Industry[]): [string, Industry[]][] {
   const byGroup = new Map<string, Industry[]>();
   for (const i of industries) {
-    const group = i.name === null ? 'Code only, no name' : (i.group_name ?? 'Other');
+    const group = i.group_name ?? 'Other';
     byGroup.set(group, [...(byGroup.get(group) ?? []), i]);
   }
   return [...byGroup];

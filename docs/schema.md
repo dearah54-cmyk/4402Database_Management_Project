@@ -41,7 +41,7 @@ erDiagram
     integer id PK
     text naics_code UK "6-digit NAICS code, from tnaic or business_naics_code"
     text name "empty for codes that only the Business dataset uses"
-    text group_name "the wider group, such as Finance and Insurance; empty when name is"
+    text group_name "the wider group, such as Finance and Insurance; for a code with no name, the group of a named code in the same 2-digit NAICS sector"
   }
   "source" {
     integer id PK

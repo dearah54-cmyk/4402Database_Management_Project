@@ -141,12 +141,12 @@ test('the industry filter', async () => {
 });
 
 test('a code with no name is in the industry list too, and filters', async () => {
-  const [{ id }] = await db.query<{ id: number }>(
-    "select id from industry where naics_code = '453000'",
+  const [{ id, group_name }] = await db.query<{ id: number; group_name: string | null }>(
+    "select id, group_name from industry where naics_code = '453000'",
   );
   const html = await get(`/businesses?industry=${id}`);
   assert.deepEqual(rows(html), ['OLD STATE CAPITOL GIFT SHOP']);
-  assert.match(html, /<optgroup label="Code only, no name">/);
+  assert.match(html, new RegExp(`<optgroup label="${group_name ?? 'Other'}">`));
   assert.match(html, new RegExp(`<option value="${id}" selected(="")?>453000</option>`));
 });
 

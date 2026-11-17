@@ -267,3 +267,26 @@ test('the sample files load into a new database once, and are recorded', async (
   assert.equal(await count('select count(*) as n from business'), 4000);
   await fresh.close();
 });
+
+test('a code with no name takes the group of a named code in its 2-digit sector', async () => {
+  const db = await freshDb();
+  await importParish(
+    db,
+    [
+      {
+        taccount: '00000001',
+        tname: 'A STORE',
+        tstatus: 'O',
+        tnaic: '452000',
+        naicname: 'General Merchandise Stores',
+        naicgroupname: 'Retail Trade',
+      },
+    ],
+    [{ business_name: 'A SHOP', address_id: '7', business_naics_code: '453000' }],
+  );
+  const [row] = await db.query<{ group_name: string }>(
+    "select group_name from industry where naics_code = '453000'",
+  );
+  assert.equal(row.group_name, 'Retail Trade');
+  await db.close();
+});
