@@ -108,18 +108,20 @@ export async function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
     const [registrations, businesses] = await Promise.all(
       csvs.map((f) => readFile(join(dir, f), 'utf8')),
     );
-    await importParish(db, parseCsv(registrations), parseCsv(businesses));
-    for (const [f, csv] of [
-      [csvs[0], registrations],
-      [csvs[1], businesses],
-    ]) {
-      const sha256 = createHash('sha256').update(csv.replaceAll('\r\n', '\n')).digest('hex');
-      await db.query('insert into schema_migrations (name, sha256) values ($1, $2)', [
-        `sample/${f}`,
-        sha256,
-      ]);
-      applied.push(`sample/${f}`);
-    }
+    // Recorded in the import's own transaction, so rows and record are saved together or not at all.
+    await importParish(db, parseCsv(registrations), parseCsv(businesses), async (tx) => {
+      for (const [f, csv] of [
+        [csvs[0], registrations],
+        [csvs[1], businesses],
+      ]) {
+        const sha256 = createHash('sha256').update(csv.replaceAll('\r\n', '\n')).digest('hex');
+        await tx.query('insert into schema_migrations (name, sha256) values ($1, $2)', [
+          `sample/${f}`,
+          sha256,
+        ]);
+      }
+    });
+    applied.push(...csvs.map((f) => `sample/${f}`));
   }
   return applied;
 }

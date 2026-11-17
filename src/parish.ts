@@ -229,12 +229,13 @@ const UPSERT_BUSINESS = `${INSERT} on conflict (source_id, address_id) where acc
 
 /**
  * Loads the rows in one transaction: industries first, then businesses. Rows that were loaded
- * before are updated, not added again. Returns how many rows of each dataset it handled.
+ * before are updated, not added again. alsoInTransaction runs last in the same transaction. Returns how many rows of each dataset it handled.
  */
 export async function importParish(
   db: Db,
   registrations: ParishRow[],
   businesses: ParishRow[],
+  alsoInTransaction?: (tx: Queryable) => Promise<void>,
 ): Promise<{ registrations: number; businesses: number; industries: number }> {
   const regs = registrations.map(fromRegistration);
   const biz = businesses.map(fromBusiness);
@@ -283,6 +284,7 @@ export async function importParish(
         ]);
       }
     }
+    await alsoInTransaction?.(tx);
     return { registrations: regs.length, businesses: biz.length, industries: industries.size };
   });
 }
