@@ -211,7 +211,7 @@ function SourcesPage({
           ))}
         </tbody>
       </table>
-      <Pager page={page} more={more} q={q} />
+      <Pager page={page} more={more} />
       {canEdit && (
         <>
           <h2>Add a source</h2>
