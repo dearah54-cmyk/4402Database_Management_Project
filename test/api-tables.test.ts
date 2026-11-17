@@ -155,6 +155,46 @@ test('a developer counts calls through their own keys only', async () => {
   assert.equal(mine.calls, 1, "Dave sees his one call, not the calls on Dana's key");
 });
 
+test('a developer sees, adds and deletes only the calls on their own keys through asUser', async () => {
+  const calls = (key: number) =>
+    db.query<{ n: number }>('select count(*) as n from api_request where api_key_id = $1', [key]);
+  const [{ n: before }] = await calls(danaKey.id);
+  assert.ok(before > 0);
+  await db.query(
+    "insert into api_request (api_key_id, path, status) values ($1, '/api/secret?q=Dana', 200)",
+    [danaKey.id],
+  );
+
+  const daves = await asUser(db, dave, (tx) => tx.query('select path from api_request'));
+  assert.deepEqual(daves, [{ path: '/api/businesses' }], "Dave sees his own call, not Dana's");
+  await assert.rejects(
+    asUser(db, dave, (tx) =>
+      tx.query(
+        "insert into api_request (api_key_id, path, status) values ($1, '/api/forged', 200)",
+        [danaKey.id],
+      ),
+    ),
+    /row-level security/,
+  );
+  assert.deepEqual(
+    await asUser(db, dave, (tx) =>
+      tx.query('delete from api_request where api_key_id = $1 returning id', [danaKey.id]),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    await calls(danaKey.id),
+    [{ n: before + 1 }],
+    "Dana's calls are all still there",
+  );
+  // Dana sees her own call.
+  const danas = await asUser(db, dana, (tx) =>
+    tx.query('select path from api_request where path like $1', ['%Dana%']),
+  );
+  assert.deepEqual(danas, [{ path: '/api/secret?q=Dana' }]);
+  await db.query("delete from api_request where path like '%Dana%'");
+});
+
 test('the usage count has an index on the key and the time', async () => {
   const [index] = await db.query<{ indexdef: string }>(
     "select indexdef from pg_indexes where indexname = 'api_request_key_time'",

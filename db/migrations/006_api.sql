@@ -32,3 +32,8 @@ create table api_request (
 );
 comment on column api_request.status is 'the HTTP status we sent back';
 create index api_request_key_time on api_request (api_key_id, requested_at);
+
+-- A developer sees only the calls made with their own keys: api_key's own rule hides the other
+-- keys. The API itself writes and reads with the plain db.query, which skips the rule.
+alter table api_request enable row level security;
+create policy api_request_owner on api_request using (api_key_id in (select id from api_key));

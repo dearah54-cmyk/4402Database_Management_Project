@@ -339,3 +339,25 @@ test('deleting a lead takes its notes, and deleting a list takes its leads', asy
     );
   });
 });
+
+test('a seller has one workspace of each name, and two sellers may use the same name', async () => {
+  const make = (seller: number, sql = 'insert into workspace (account_id, name) values ($1, $2)') =>
+    asUser(db, seller, (tx) => tx.query(sql, [seller, 'My workspace'])).then(
+      (rows) => rows,
+      (err) => brokenConstraint(err) ?? String(err),
+    );
+  assert.deepEqual(await make(sam), []);
+  assert.equal(await make(sam), 'workspace_name_once');
+  assert.deepEqual(await make(sue), []);
+  // The first visit makes the workspace only when it is not there yet.
+  const again = await make(
+    sam,
+    'insert into workspace (account_id, name) values ($1, $2) on conflict (account_id, name) do nothing returning id',
+  );
+  assert.deepEqual(again, []);
+  const [{ n }] = await db.query<{ n: number }>(
+    "select count(*) as n from workspace where name = 'My workspace'",
+  );
+  assert.equal(n, 2);
+  await db.exec("delete from workspace where name = 'My workspace'");
+});

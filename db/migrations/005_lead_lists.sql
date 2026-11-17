@@ -11,6 +11,8 @@ create table workspace (
   account_id integer not null references account,
   name       text not null check (length(name) between 1 and 100),
   created_at timestamptz not null default now(),
+  -- A seller has one workspace of each name, so the first visit can make "My workspace" safely.
+  constraint workspace_name_once unique (account_id, name),
   -- Lets a child name the workspace and the account together.
   constraint workspace_id_account_key unique (id, account_id)
 );

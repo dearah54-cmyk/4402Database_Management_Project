@@ -21,8 +21,8 @@ create table suggestion (
   id            integer generated always as identity primary key,
   account_id    integer not null references account,
   business_id   integer references business,
-  proposed      jsonb not null check (jsonb_typeof(proposed) = 'object'),
-  note          text,
+  proposed      jsonb not null check (jsonb_typeof(proposed) = 'object' and proposed <> '{}'::jsonb),
+  note          text check (length(note) <= 2000),
   status        text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   decided_by_id integer references account,
   decided_at    timestamptz,
@@ -34,7 +34,7 @@ create table suggestion (
 );
 comment on column suggestion.account_id is 'the contributor';
 comment on column suggestion.business_id is 'empty when the suggestion is a new business';
-comment on column suggestion.proposed is 'only the fields the contributor changed, keyed by business column name, such as {"phone": "225-555-0100"}';
+comment on column suggestion.proposed is 'only the fields the contributor changed, keyed by business column name, such as {"phone": "225-555-0100"}; never empty';
 comment on column suggestion.decided_by_id is 'the curator; set together with decided_at when the status is not pending';
 
 -- An owner's claim that a business is theirs.
@@ -42,7 +42,7 @@ create table claim (
   id            integer generated always as identity primary key,
   account_id    integer not null references account,
   business_id   integer not null references business,
-  evidence      text not null check (length(evidence) > 0),
+  evidence      text not null check (length(evidence) between 1 and 2000),
   status        text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   decided_by_id integer references account,
   decided_at    timestamptz,
@@ -76,7 +76,7 @@ create table service (
   id          integer generated always as identity primary key,
   business_id integer not null references business,
   name        text not null check (length(name) between 1 and 100),
-  description text not null default '',
+  description text not null default '' check (length(description) <= 2000),
   constraint service_name_once unique (business_id, name)
 );
 
@@ -97,3 +97,18 @@ create index business_phone on business (phone);
 -- "Within 3 miles of here": the search finds the businesses in a box around the point with this
 -- index, then measures only those. Without it, every search measures every business.
 create index business_earth on business using gist (ll_to_earth(latitude, longitude));
+
+-- A curator's hand edits. A re-import keeps the name, address, phone, website and industry of a
+-- business a curator changed, so the screens set this each time a curator edits one.
+alter table business add column edited_at timestamptz;
+comment on column business.edited_at is 'when a curator last changed this business by hand; a re-import keeps their changes';
+
+-- Where a business that a contributor suggested comes from, once a curator approves it.
+insert into source (name, homepage, may_store, attribution) values
+  ('Biz-Radar contributors', 'https://github.com/dearah54-cmyk/4402Database_Management_Project', true, '');
+
+-- Such a business has no parish account number or address id, so a row a curator has edited by
+-- hand may go without them. Every other row still needs one.
+alter table business drop constraint business_has_key;
+alter table business add constraint business_has_key
+  check (account_number is not null or address_id is not null or edited_at is not null);

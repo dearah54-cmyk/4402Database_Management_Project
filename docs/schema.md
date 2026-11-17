@@ -69,6 +69,7 @@ erDiagram
     boolean home_based "from home_based_business; empty on registrations"
     boolean has_alcohol_licence "from abc; empty on registrations"
     boolean in_parish "false for registrations located 'Outside EBR Parish' or 'Outside Louisiana'"
+    timestamptz edited_at "when a curator last changed this business by hand; a re-import keeps their changes"
   }
   "business_hours" {
     integer id PK
@@ -142,7 +143,7 @@ erDiagram
     integer id PK
     integer account_id FK "the contributor"
     integer business_id FK "empty when the suggestion is a new business"
-    jsonb proposed "only the fields the contributor changed, keyed by business column name, such as {'phone': '225-555-0100'}"
+    jsonb proposed "only the fields the contributor changed, keyed by business column name, such as {'phone': '225-555-0100'}; never empty"
     text note
     text status
     integer decided_by_id FK "the curator; set together with decided_at when the status is not pending"
@@ -152,7 +153,7 @@ erDiagram
   "workspace" {
     integer id PK, UK
     integer account_id FK, UK
-    text name
+    text name UK
     timestamptz created_at
   }
 ```

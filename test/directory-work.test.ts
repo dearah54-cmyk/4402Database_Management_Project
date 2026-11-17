@@ -72,13 +72,20 @@ test('a suggestion starts pending and holds its changes as a JSON object', async
   // A suggestion for a new business has no business yet.
   assert.equal(await refusedBy('suggestion', { ...fix, business_id: null }), 'none');
   assert.equal(await refusedBy('suggestion', { ...fix, note: 'The sign says so' }), 'none');
-  for (const notAnObject of ['[1]', '"text"', '5']) {
+  // A list, a text, a number and an object with no change are no fix.
+  for (const notAFix of ['[1]', '"text"', '5', '{}']) {
     assert.equal(
-      await refusedBy('suggestion', { ...fix, proposed: notAnObject }),
+      await refusedBy('suggestion', { ...fix, proposed: notAFix }),
       'suggestion_proposed_check',
-      notAnObject,
+      notAFix,
     );
   }
+  // A note is at most 2000 characters.
+  assert.equal(
+    await refusedBy('suggestion', { ...fix, note: 'x'.repeat(2001) }),
+    'suggestion_note_check',
+  );
+  assert.equal(await refusedBy('suggestion', { ...fix, note: 'x'.repeat(2000) }), 'none');
   // With its decision filled in, so only the status itself is wrong.
   const decided = { decided_by_id: curator, decided_at: '2026-02-01T10:00:00Z' };
   assert.equal(
@@ -93,7 +100,11 @@ test('a suggestion starts pending and holds its changes as a JSON object', async
 
 test('a suggestion or a claim is decided by a curator at a time, or by nobody', async () => {
   const rows = {
-    suggestion: { account_id: contributor, business_id: cafe, proposed: '{}' },
+    suggestion: {
+      account_id: contributor,
+      business_id: cafe,
+      proposed: JSON.stringify({ phone: '225-555-0100' }),
+    },
     claim: { account_id: owner, business_id: bakery, evidence: 'my phone number' },
   };
   const decision = { decided_by_id: curator, decided_at: '2026-02-01T10:00:00Z' };
@@ -120,10 +131,17 @@ test('a claim needs its evidence, and a business has one live claim at a time', 
   const claim = { account_id: owner, business_id: bakery, evidence: 'my phone number' };
   assert.equal(await refusedBy('claim', { ...claim, evidence: '' }), 'claim_evidence_check');
   assert.equal(await refusedBy('claim', { ...claim, evidence: null }), 'claim_evidence_not_null');
+  assert.equal(
+    await refusedBy('claim', { ...claim, evidence: 'x'.repeat(2001) }),
+    'claim_evidence_check',
+    'at most 2000 characters',
+  );
 
   const decision = { decided_by_id: curator, decided_at: '2026-02-01T10:00:00Z' };
   // A rejected claim blocks nobody.
   assert.equal(await refusedBy('claim', { ...claim, status: 'rejected', ...decision }), 'none');
+  const longest = { ...claim, evidence: 'x'.repeat(2000), status: 'rejected', ...decision };
+  assert.equal(await refusedBy('claim', longest), 'none', '2000 characters fit');
   assert.equal(await refusedBy('claim', claim), 'none');
   assert.equal(await refusedBy('claim', claim), 'claim_one_live_per_business', 'one pending');
   assert.equal(
@@ -191,6 +209,12 @@ test('a service has a name of 1 to 100 characters, once per business', async () 
     'service_name_check',
   );
   assert.equal(await refusedBy('service', { ...service, name: 'x'.repeat(100) }), 'none');
+  const described = { ...service, name: 'Delivery' };
+  assert.equal(
+    await refusedBy('service', { ...described, description: 'x'.repeat(2001) }),
+    'service_description_check',
+  );
+  assert.equal(await refusedBy('service', { ...described, description: 'x'.repeat(2000) }), 'none');
 });
 
 test('the indexes the screens and the duplicates work need are there', async () => {
@@ -212,4 +236,26 @@ test('the indexes the screens and the duplicates work need are there', async () 
   ]) {
     assert.ok(names.has(wanted), wanted);
   }
+});
+
+test('a business a curator edited by hand may go without an account number or address id', async () => {
+  const [source] = await db.query<{ id: number; may_store: boolean }>(
+    "select id, may_store from source where name = 'Biz-Radar contributors'",
+  );
+  assert.equal(source.may_store, true);
+  const fromContributor = {
+    source_id: source.id,
+    name: 'NEW FROM A CONTRIBUTOR',
+    status: 'open',
+    in_parish: true,
+  };
+  // Without edited_at it needs a key, as every other business does.
+  assert.equal(await refusedBy('business', fromContributor), 'business_has_key');
+  const edited = { ...fromContributor, edited_at: '2026-02-01T10:00:00Z' };
+  assert.equal(await refusedBy('business', edited), 'none');
+  assert.equal(await refusedBy('business', { ...fromContributor, address_id: 'A-1' }), 'none');
+  const [saved] = await db.query<{ edited_at: string | null }>(
+    "select edited_at from business where name = 'NEW FROM A CONTRIBUTOR' and address_id is null",
+  );
+  assert.ok(saved.edited_at, 'the time is kept');
 });
