@@ -4,10 +4,11 @@
 import type { Child } from 'hono/jsx';
 import { getContext } from 'hono/context-storage';
 import { raw } from 'hono/html';
+import type { Role } from './account.tsx';
 import type { AppEnv } from './db.ts';
 
-/** The menu links. src/screens.ts fills it as the app starts. */
-export const menu: { href: string; title: string }[] = [];
+/** The menu links. src/screens.ts fills it as the app starts. A link with roles shows only to people signed in with one of them. */
+export const menu: { href: string; title: string; roles?: Role[] }[] = [];
 
 export function Page({ title, children }: { title: string; children?: Child }) {
   const user = getContext<AppEnv>().var.user;
@@ -29,11 +30,13 @@ export function Page({ title, children }: { title: string; children?: Child }) {
                 <li>
                   <strong>Biz-Radar</strong>
                 </li>
-                {menu.map((link) => (
-                  <li>
-                    <a href={link.href}>{link.title}</a>
-                  </li>
-                ))}
+                {menu
+                  .filter((link) => !link.roles || (user && link.roles.includes(user.role)))
+                  .map((link) => (
+                    <li>
+                      <a href={link.href}>{link.title}</a>
+                    </li>
+                  ))}
               </ul>
               <ul>
                 {user ? (

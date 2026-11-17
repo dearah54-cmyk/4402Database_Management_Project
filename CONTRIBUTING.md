@@ -39,12 +39,12 @@ Stuck for more than a day? Say so in the group chat.
 
 ## Change the schema
 
-- Add `db/migrations/004_lead.sql` with the next free number (`001` to `003` are taken). It applies when `npm run dev` starts; if it is already running, press Enter in its window.
+- Add `db/migrations/008_name.sql` with the next free number (`001` to `007` are taken). It applies when `npm run dev` starts; if it is already running, press Enter in its window.
 - Edited your own migration before it merged? Run `npm run reset`.
 - Same number as a teammate's? Whoever merges second renumbers theirs and runs `npm run reset`.
 - Put the rules in the database: `not null`, `unique`, `check`, foreign keys. Screens show its reason for refusing a row.
 - Explain a column with `comment on column`. The [database diagram](docs/schema.md) shows it.
-- Migrations hold the schema and short fixed lists. Sample rows go in `db/sample/`, numbered like migrations: a new database loads them, and tests don't. After you add, change or pull one, run `npm run reset`. Imported rows load from scripts.
+- Migrations hold the schema and short fixed lists. Sample rows go in `db/sample/`, numbered like migrations: a new database loads them, and tests don't. After you add, change or pull one, run `npm run reset`. Imported rows load from scripts: `npm run import` brings the full parish data.
 - Need an extension such as `citext`? Add it to the `extensions` list in `src/db.ts` too.
 
 SQL style: lowercase, `snake_case`, singular table names, and `id integer generated always as identity primary key`. Call it `account`, not `user` (a reserved word). Use `timestamptz` for moments and `date` for days, passed as text such as `'2026-12-01'`.
@@ -57,8 +57,8 @@ SQL style: lowercase, `snake_case`, singular table names, and `id integer genera
 
 ## Who is signed in
 
-- `c.var.user` is the signed-in person (`id`, `name`, `role`), or `undefined` if nobody is. The sample people (one per role) sign in at `/sign-in`.
-- `only('seller')` is a one-line gate. Put it before the handler: `leads.get('/', only('seller'), async (c) => …)`. A signed-out visitor goes to sign in, and the wrong role gets a 403 page.
+- `c.var.user` is the signed-in person (`id`, `name`, `role`), or `undefined` if nobody is. Everyone in the sample data, 7 per role, signs in at `/sign-in`; the first in each group is the sample person.
+- `only('seller')` is a one-line gate. Put it before the handler: `leads.get('/', only('seller'), async (c) => …)`. A screen that is all one role can say `screen.use('*', only('seller'))` once instead. A signed-out visitor goes to sign in, and the wrong role gets a 403 page.
 - A private table, such as a seller's leads, hides one person's rows from everyone else. Give the table an `account_id`, then add these two lines in its migration:
 
   ```sql
@@ -70,13 +70,33 @@ SQL style: lowercase, `snake_case`, singular table names, and `id integer genera
 
   A view over a private table must be made with `create view … with (security_invoker = true) as …`, or it shows every row to everyone.
 
+  A table with no `account_id` of its own takes its rule from its parent. `api_request` uses `using (api_key_id in (select id from api_key))`, so a developer sees only the calls made with their own keys.
+
 ## Add a screen
 
-1. Copy `src/screens/sources.tsx` to a new file, such as `businesses.tsx`. Nothing else to edit: its address is its file name (`/businesses`) and its `title` is its menu link.
+1. Copy `src/screens/sources.tsx` to a new file, such as `businesses.tsx`. Nothing else to edit: its address is its file name (`/businesses`) and its `title` is its menu link. `export const roles: Role[] = ['seller']` shows that link only to sellers.
 2. Copy `test/sources.test.ts` to test it.
-3. Write plain HTML: Pico (`public/pico.classless.css`) styles it. The only class is `error`, for a form's error line.
+3. Write plain HTML: Pico (`public/pico.classless.css`) styles it. The only class is `error`, for a form's error line. Each button sits in its own `<p>`, because Pico does not space buttons. A lone checkbox sits in a `<fieldset>`.
 
 `sources.tsx` also shows the search box and pages for a long list. Every file in `src/screens/` is a screen, so code that two screens share goes in `src/`, like `src/list.tsx`.
+
+## Change a business
+
+- A screen that changes a business by hand sets `edited_at = now()` in the same statement, as the curator screen does. A re-import leaves the name, address, phone, website and industry of a business with `edited_at` set alone.
+- The duplicate pairs are saved by `refresh_duplicate_pairs()`, which the import calls at its end. A business added or changed by hand joins a pair at the next import.
+- A test that adds businesses with plain SQL, then reads `duplicate_candidate`, must run `select refresh_duplicate_pairs()` first.
+
+## Add to the API
+
+- The API lives in `src/screens/api.tsx`. It answers in JSON, even for a mistake, and takes the key from the `Authorization: Bearer` header, never from a cookie.
+- `src/app.tsx` leaves `/api` out of the cross-site form check, so a program can post to it and get the API's own JSON answer.
+- Every call made with a working key leaves one `api_request` row, even a call that fails.
+- The API, the site and the command line search through `src/search.ts`. Change the search there, once.
+
+## Write a test
+
+- Tests never touch the network. Code that fetches takes a `fetch` function, and the test passes a fake one.
+- Copy `test/sources.test.ts`. `node:assert`, one fact per test, a plain-English name.
 
 ## Review a pull request
 

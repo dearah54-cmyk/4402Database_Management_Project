@@ -1,25 +1,39 @@
-# Screens (draft)
+# Screens
 
-What each screen shows, adds, changes and deletes. This is a first draft: fix it, then build from it.
+What each screen shows, adds, changes and deletes. Every screen here is built. Each address is a file in `src/screens/`.
 
 ```mermaid
 flowchart LR
+  visitor([Anyone]) --> S0["Businesses<br/>/businesses<br/>/businesses/:id"]
   curator([Curator]) --> S1["Curator<br/>/curator"]
   contributor([Contributor]) --> S2["Suggest<br/>/suggest"]
   owner([Business owner]) --> S3["My business<br/>/my-business"]
   seller([Seller]) --> S4["Lead lists<br/>/lead-lists"]
-  developer([Developer]) --> S5["API keys<br/>/api-keys<br/>(lane 5 builds this one)"]
+  developer([Developer]) --> S5["API keys<br/>/api-keys"]
+  S5 -->|makes a key| API["API<br/>/api"]
+  program([Other program]) -->|sends the key| API
+  S0 -.->|business page links| S1
+  S0 -.-> S2
+  S0 -.-> S3
+  S0 -.-> S4
+  S0 -.-> S5
 ```
 
-| Screen      | For         | Address        | Shows                                                                        | Adds                                                                              | Changes                                                                | Deletes            | Package |
-| ----------- | ----------- | -------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------ | ------- |
-| Curator     | Curator     | `/curator`     | `business`, `suggestion`, `claim`, `status_change`, lane 3's duplicates view | A `business` (an approved new business); `status_change` (when a business closes) | A `business` (edit, close, merge); a `suggestion` or `claim` (approve) | -                  | WP5     |
-| Suggest     | Contributor | `/suggest`     | The contributor's own `suggestion` rows                                      | A `suggestion`: a new business or a fix                                           | -                                                                      | -                  | WP5     |
-| My business | Owner       | `/my-business` | `business`, `claim`, `business_hours`, `service`                             | A `claim`; `business_hours`; `service`                                            | `business_hours`; `service`                                            | A `service`        | WP6     |
-| Lead lists  | Seller      | `/lead-lists`  | The seller's `lead_list`, `lead` and `note` rows, and each lead's `business` | A `lead_list`; a `lead`; a `note`                                                 | A `lead`'s stage; a `note`                                             | A `lead`; a `note` | WP6     |
-| API keys    | Developer   | `/api-keys`    | The developer's `api_key` rows and their `api_request` count                 | An `api_key`                                                                      | An `api_key` (revoke)                                                  | -                  | WP7     |
+| Screen      | For                             | Address                                                      | Shows                                                                                          | Adds                                                                                      | Changes                                                                                  | Deletes                            |
+| ----------- | ------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------- |
+| Sources     | Everyone reads; curator changes | `/sources`, `/sources/:id`                                   | Where the data comes from (`source`)                                                           | A `source`                                                                                | A `source`                                                                               | A `source`                         |
+| Businesses  | Everyone                        | `/businesses`, `/businesses/:id`                             | The search; one business with its hours, services and nearby businesses                        | -                                                                                         | -                                                                                        | -                                  |
+| Sign in     | Everyone                        | `/sign-in`                                                   | The sample people, grouped by role                                                             | -                                                                                         | -                                                                                        | -                                  |
+| Curator     | Curator                         | `/curator`, `/curator/businesses/:id`, `/curator/duplicates` | Pending `suggestion` and `claim` rows, the duplicate pairs, an edit page for each business     | A `business` (an approved new one); a `status_change` (when a business closes or reopens) | A `business` (edit, close, reopen, merge); a `suggestion` or `claim` (approve or reject) | -                                  |
+| Suggest     | Contributor                     | `/suggest`, `/suggest/new`                                   | The contributor's own `suggestion` rows and what became of them                                | A `suggestion`: a new business or a fix                                                   | -                                                                                        | -                                  |
+| My business | Owner                           | `/my-business`, `/my-business/claim`, `/my-business/:id`     | The owner's `claim` rows; `business_hours` and `service` of an approved claim                  | A `claim`; `business_hours`; a `service`                                                  | `business_hours` (all seven days at once)                                                | A `service`                        |
+| Lead lists  | Seller                          | `/lead-lists`, `/lead-lists/:id`, `/lead-lists/leads/:id`    | The seller's `lead_list`, `lead` and `note` rows, with each lead's `business` and stage counts | A `lead_list`; a `lead` (the business page's button); a `note`                            | A `lead`'s stage; a `note`                                                               | A `lead` (and its notes); a `note` |
+| API keys    | Developer                       | `/api-keys`                                                  | The developer's `api_key` rows, their `api_request` counts, and how to call the API            | An `api_key`                                                                              | An `api_key` (revoke)                                                                    | -                                  |
+| API         | A program                       | `/api`, `/api/businesses`, `/api/businesses/:id`             | JSON: the endpoint list, the same search as the site, one business                             | An `api_request` row for each call                                                        | -                                                                                        | -                                  |
 
-Built: the public search, `/businesses` and `/businesses/:id`, open to everyone, signed in or not. It has no editing.
+Open to everyone, signed in or not: Businesses, Sources (reading only) and Sign in. Every other screen starts with `only('<role>')`, and Sources uses it on each route that changes a source. It sends a signed-out visitor to sign in and answers the wrong role with a 403 page. The API has no menu link and no cookie: it takes a key in the `Authorization: Bearer` header.
+
+A signed-in person sees "What you can do" on a business page, with the link for their role: edit, suggest a fix, claim, save as a lead, or API keys.
 
 ## How a screen is built
 
@@ -29,19 +43,18 @@ Built: the public search, `/businesses` and `/businesses/:id`, open to everyone,
 
 ## Decide
 
-- [ ] Is the public search its own screen, and who builds it?
-- [ ] What may a signed-out visitor see: the search only, or every business page too?
-- [ ] Does a contributor's fix change one field or the whole record?
-- [ ] Which stages sit between "new" and "won", and is there a "lost"? The plan names only those two.
-- [ ] May an owner edit hours and services before a curator approves the claim?
-- [ ] What may each role delete: nothing (close or revoke instead), or its own rows? The Deletes column is a guess.
+- [ ] Is the public search its own screen, and who builds it? Built: yes. `/businesses` is its own screen and shows no editing.
+- [ ] What may a signed-out visitor see: the search only, or every business page too? Built: the search and every business page, with its hours and services.
+- [ ] Does a contributor's fix change one field or the whole record? Built: the fields the contributor changed. A suggestion holds only those, and the curator sees each as old value, arrow, new value.
+- [ ] Which stages sit between "new" and "won", and is there a "lost"? The plan names only those two. Built: new, contacted, qualified, proposal, won and lost.
+- [ ] May an owner edit hours and services before a curator approves the claim? Built: no. Until a curator approves the claim, the owner's page for that business answers 404.
+- [ ] What may each role delete: nothing (close or revoke instead), or its own rows? The Deletes column is a guess. Built: a curator deletes only a source (a business is closed or merged, a suggestion or claim rejected), a contributor deletes nothing, a developer revokes, an owner deletes a service, and a seller deletes a lead or a note.
 
-## Build order
+## Built
 
 1. Suggest: one form and one table, and the curator needs its rows.
-2. Curator, approving suggestions first.
-3. Curator, edit and close.
-4. Curator, merge: uses lane 3's duplicates view.
-5. My business: claim, then hours and services.
-6. Lead lists: the one screen with private rows, through `asUser()`.
-7. API keys: lane 5 builds it, with the API.
+2. Curator: approve suggestions and claims, edit, close and reopen, merge, and the duplicates page.
+3. My business: claim, then hours and services.
+4. Lead lists: the one screen with private rows, through `asUser()`.
+5. API keys and the API: keys, and the three JSON addresses.
+6. The business page, with a link for each role.

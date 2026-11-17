@@ -32,38 +32,9 @@ order by open_businesses desc, industry_group;
 
 And 9 more rows (19 in all).
 
-## 2. How many businesses registered in each year from 2016 to 2025, and how many are still open?
+## 2. Which parish address ids appear in both datasets (duplicate candidates)?
 
-File: `02_registrations_per_year.sql`
-
-```sql
-select extract(year from opened_on)::integer as opened_year,
-       count(*) as registered,
-       count(*) filter (where status = 'open') as still_open
-from business
-where opened_on >= '2016-01-01' and opened_on < '2026-01-01'
-group by extract(year from opened_on)
-order by opened_year;
-```
-
-| opened\_year | registered | still\_open |
-| ------------ | ---------- | ----------- |
-| 2016         | 78         | 43          |
-| 2017         | 70         | 38          |
-| 2018         | 75         | 37          |
-| 2019         | 73         | 45          |
-| 2020         | 77         | 44          |
-| 2021         | 75         | 47          |
-| 2022         | 49         | 34          |
-| 2023         | 45         | 33          |
-| 2024         | 44         | 34          |
-| 2025         | 46         | 40          |
-
-10 rows.
-
-## 3. Which parish address ids appear in both datasets (duplicate candidates)?
-
-File: `03_addresses_in_both_datasets.sql`
+File: `02_addresses_in_both_datasets.sql`
 
 ```sql
 with registrations as (
@@ -97,40 +68,9 @@ order by r.accounts desc, length(b.address_id), b.address_id;
 
 And 977 more rows (987 in all).
 
-## 4. Which ZIP codes have more than 20 open parish business rows (both datasets), and what share of those with a known home status are home-based?
+## 3. Which open businesses are within a quarter mile of the Old State Capitol, nearest first?
 
-File: `04_zips_with_many_open_businesses.sql`
-
-```sql
-select zip,
-       count(*) as open_businesses,
-       count(home_based) as home_status_known,
-       round(100.0 * count(*) filter (where home_based) / nullif(count(home_based), 0))::integer as home_based_percent
-from business
-where in_parish and status = 'open'
-group by zip
-having count(*) > 20
-order by open_businesses desc, zip;
-```
-
-| zip   | open\_businesses | home\_status\_known | home\_based\_percent |
-| ----- | ---------------- | ------------------- | -------------------- |
-| 70816 | 342              | 228                 | 7                    |
-| 70806 | 341              | 237                 | 3                    |
-| 70809 | 299              | 199                 | 2                    |
-| 70802 | 252              | 178                 | 4                    |
-| 70808 | 249              | 168                 | 5                    |
-| 70815 | 240              | 160                 | 11                   |
-| 70810 | 223              | 157                 | 8                    |
-| 70805 | 187              | 130                 | 11                   |
-| 70817 | 159              | 127                 | 10                   |
-| 70814 | 107              | 79                  | 9                    |
-
-And 10 more rows (20 in all).
-
-## 5. Which open businesses are within a quarter mile of the Old State Capitol, nearest first?
-
-File: `05_near_the_old_state_capitol.sql`
+File: `03_near_the_old_state_capitol.sql`
 
 ```sql
 with capitol as (
@@ -164,3 +104,66 @@ order by miles, business, street;
 | THE ARC BATON ROUGE - LOUISIANA CAREER DEVELOPMENT CENTER | 121 CONVENTION ST  | Industry not named               | 0.13  |
 
 And 17 more rows (27 in all).
+
+## 4. How many leads does each seller have at each stage, from new to won or lost?
+
+File: `04_seller_leads_by_stage.sql`
+
+```sql
+select a.name as seller,
+       count(*) filter (where l.stage = 'new') as new_leads,
+       count(*) filter (where l.stage = 'contacted') as contacted,
+       count(*) filter (where l.stage = 'qualified') as qualified,
+       count(*) filter (where l.stage = 'proposal') as proposal,
+       count(*) filter (where l.stage = 'won') as won,
+       count(*) filter (where l.stage = 'lost') as lost,
+       count(*) as all_leads
+from account a
+join lead l on l.account_id = a.id
+where a.role = 'seller'
+group by a.id, a.name
+order by all_leads desc, seller;
+```
+
+| seller            | new\_leads | contacted | qualified | proposal | won | lost | all\_leads |
+| ----------------- | ---------- | --------- | --------- | -------- | --- | ---- | ---------- |
+| Ines Prejean      | 3          | 3         | 3         | 4        | 4   | 4    | 21         |
+| Jules Trahan      | 3          | 4         | 4         | 3        | 4   | 3    | 21         |
+| Sam Thibodeaux    | 3          | 4         | 4         | 4        | 3   | 3    | 21         |
+| Camille Arceneaux | 2          | 2         | 2         | 4        | 2   | 2    | 14         |
+| Jules Guidry      | 2          | 3         | 3         | 2        | 2   | 2    | 14         |
+| Rene Broussard    | 2          | 2         | 3         | 2        | 2   | 3    | 14         |
+| Simone Zeringue   | 2          | 3         | 2         | 2        | 3   | 2    | 14         |
+
+7 rows.
+
+## 5. How many API calls did each developer make in November 2026, and what share of them failed (status 400 or higher)?
+
+File: `05_api_calls_per_developer.sql`
+
+```sql
+select a.name as developer,
+       count(distinct k.id) as keys,
+       count(r.id) as calls,
+       count(r.id) filter (where r.status >= 400) as failed_calls,
+       round(100.0 * count(r.id) filter (where r.status >= 400) / nullif(count(r.id), 0), 1) as failed_percent
+from account a
+join api_key k on k.account_id = a.id
+left join api_request r on r.api_key_id = k.id
+  and r.requested_at >= '2026-11-01 00:00:00+00' and r.requested_at < '2026-12-01 00:00:00+00'
+where a.role = 'developer'
+group by a.id, a.name
+order by calls desc, developer;
+```
+
+| developer         | keys | calls | failed\_calls | failed\_percent |
+| ----------------- | ---- | ----- | ------------- | --------------- |
+| Beau Delahoussaye | 2    | 100   | 15            | 15.0            |
+| Elodie Comeaux    | 2    | 100   | 8             | 8.0             |
+| Gaby Comeaux      | 2    | 100   | 7             | 7.0             |
+| Devin Fontenot    | 1    | 50    | 5             | 10.0            |
+| Ines Arceneaux    | 1    | 50    | 7             | 14.0            |
+| Jules Mouton      | 1    | 50    | 5             | 10.0            |
+| Marcelle Savoie   | 1    | 50    | 9             | 18.0            |
+
+7 rows.

@@ -18,13 +18,17 @@ npm run dev
 
 Then open http://127.0.0.1:3000. Sign in as any of the five sample people to try each role.
 
-| Command           | What it does                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------- |
-| `npm run dev`     | Installs, updates the database, serves the site, restarts when you save a file in `src/` |
-| `npm test`        | Formats your files, redraws the database diagram, checks types, runs every test          |
-| `npm run reset`   | Wipes your local database and builds it again                                            |
-| `npm run queries` | Prints the test queries and what they return on the sample rows                          |
-| `npm run report`  | Writes `docs/participation.md`, who did what, from the git history                       |
+| Command                    | What it does                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm run dev`              | Installs, updates the database, serves the site, restarts when you save a file in `src/`       |
+| `npm test`                 | Formats your files, redraws the database diagram, checks types, runs every test                |
+| `npm run reset`            | Wipes your local database and builds it again                                                  |
+| `npm run import`           | Loads the full parish data, about 95,000 businesses. Needs the internet, takes about 2 minutes |
+| `npm run cli -- <command>` | The command line. `search cafe --zip 708` finds businesses; with no command it prints help     |
+| `npm run queries`          | Prints the test queries and what they return on the sample rows                                |
+| `npm run report`           | Writes `docs/participation.md`, who did what, from the git history                             |
+
+Stop `npm run dev` before `npm run import` or `npm run cli`: the database opens for one program at a time.
 
 ## Your lane
 
@@ -42,11 +46,15 @@ Each file has **Decide** items. Settle them with the group, then [hand in your c
 ```mermaid
 flowchart LR
   B[Browser] --> S["Screens<br/>src/screens/"]
+  X["Other programs<br/>key in a header"] --> A["API<br/>src/screens/api.tsx"]
+  C["Command line<br/>src/cli.ts"] --> Q
   S --> Q["query()<br/>src/db.ts"]
+  A --> Q
+  O["Parish open data<br/>data.brla.gov"] -->|npm run import| C
   Q --> P[("PGlite: PostgreSQL inside Node<br/>data/pglite")]
   Q -.->|if DATABASE_URL is set| G[("PostgreSQL 18 server")]
   M["Migrations<br/>db/migrations/"] -->|applied when the app starts| P
-  D["Sample rows<br/>db/sample/"] -->|loaded into a new database| P
+  D["Sample rows<br/>db/sample/ and src/generate.ts"] -->|loaded into a new database| P
 ```
 
 ```text
@@ -56,8 +64,20 @@ db/queries/      the test queries: one SQL file each, run by npm test
 docs/schema.md   the database diagram, drawn by npm test
 docs/queries.md  the test queries and their results, written by npm test
 src/screens/     one file per screen; it mounts itself; copy sources.tsx
+  api.tsx          the JSON API at /api, for other programs
+  api-keys.tsx     where a developer makes and revokes keys
+  curator.tsx      the curator's desk: approve, edit, close, merge, duplicates
+  suggest.tsx      a contributor's new businesses and fixes
+  my-business.tsx  an owner's claim, hours and services
+  lead-lists.tsx   a seller's private lists, leads and notes
 src/account.tsx  who is signed in, and only('seller') to guard a screen
-src/parish.ts    loads the parish datasets (the sample CSVs, later the full download)
+src/search.ts    the one business search that the site, the API and the command line share
+src/parish.ts    cleans the parish datasets and saves them (the sample CSVs and the full download)
+src/import.ts    downloads the full parish data; npm run import runs it
+src/generate.ts  makes the made-up rows: people, suggestions, claims, leads, keys, API calls
+src/cli.ts       the command line: import, search, queries
+src/keys.ts      makes API keys and hashes them
+src/business-fields.tsx  the business fields people may suggest or edit, shared by two screens
 src/db.ts        query(), the same on PGlite and PostgreSQL
 test/            what npm test runs
 ```

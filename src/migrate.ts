@@ -14,6 +14,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Db } from './db.ts';
+import { generateData } from './generate.ts';
 import { importParish, parseCsv } from './parish.ts';
 
 const MIGRATIONS = join(import.meta.dirname, '../db/migrations');
@@ -95,10 +96,11 @@ export async function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
     const missing = [...(await readdir(dir)).filter((f) => f.endsWith('.sql')), ...csvs].filter(
       (f) => !loaded.has(`sample/${f}`),
     );
-    if (missing.length > 0) {
-      console.log(
-        `Not loaded yet: db/sample/${missing.join(', ')}. Run npm run reset to load them.`,
-      );
+    const names = missing.map((f) => `db/sample/${f}`);
+    if (csvs.length === 2 && !loaded.has('sample/generated'))
+      names.push('the generated sample data');
+    if (names.length > 0) {
+      console.log(`Not loaded yet: ${names.join(', ')}. Run npm run reset to load them.`);
     }
     return [];
   }
@@ -122,6 +124,17 @@ export async function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
       }
     });
     applied.push(...csvs.map((f) => `sample/${f}`));
+    // Made-up people, claims, leads and API calls, on top of the real businesses. Recorded in the
+    // same transaction as the rows, so it never runs twice.
+    await generateData(db, {
+      alsoInTransaction: (tx) =>
+        // schema_migrations needs a hash, and the generated rows have no file, so this one never changes.
+        tx.query('insert into schema_migrations (name, sha256) values ($1, $2)', [
+          'sample/generated',
+          createHash('sha256').update('generated').digest('hex'),
+        ]),
+    });
+    applied.push('sample/generated');
   }
   return applied;
 }
