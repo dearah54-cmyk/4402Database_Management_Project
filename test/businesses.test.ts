@@ -140,6 +140,16 @@ test('the industry filter', async () => {
   assert.match(html, /<optgroup label="Finance and Insurance">/);
 });
 
+test('a code with no name is in the industry list too, and filters', async () => {
+  const [{ id }] = await db.query<{ id: number }>(
+    "select id from industry where naics_code = '453000'",
+  );
+  const html = await get(`/businesses?industry=${id}`);
+  assert.deepEqual(rows(html), ['OLD STATE CAPITOL GIFT SHOP']);
+  assert.match(html, /<optgroup label="Code only, no name">/);
+  assert.match(html, new RegExp(`<option value="${id}" selected(="")?>453000</option>`));
+});
+
 test('the ZIP filter', async () => {
   assert.deepEqual(rows(await get('/businesses?zip=70809')), ['THE BIG CAFE AND GRILL']);
   assert.equal(rows(await get('/businesses?zip=70815')).length, 50);

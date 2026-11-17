@@ -22,7 +22,12 @@ type Row = {
   naics_code: string | null;
 };
 
-type Industry = { id: number; name: string; group_name: string | null };
+type Industry = {
+  id: number;
+  naics_code: string;
+  name: string | null;
+  group_name: string | null;
+};
 
 export const title = 'Businesses';
 
@@ -59,7 +64,7 @@ businesses.get('/', async (c) => {
     params,
   );
   const industries = await c.var.db.query<Industry>(
-    'select id, name, group_name from industry where name is not null order by group_name, name',
+    'select id, naics_code, name, group_name from industry order by name is null, group_name, name, naics_code',
   );
   return c.html(
     <Page title="Businesses">
@@ -77,7 +82,7 @@ businesses.get('/', async (c) => {
               <optgroup label={group}>
                 {list.map((i) => (
                   <option value={String(i.id)} selected={i.id === industry}>
-                    {i.name}
+                    {i.name ?? i.naics_code}
                   </option>
                 ))}
               </optgroup>
@@ -228,11 +233,14 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
   );
 });
 
-/** The industries grouped by group name, in order. Industries with no group go under "Other". */
+/**
+ * The industries grouped by group name, in order. Named industries with no group go under "Other".
+ * Codes only the Business dataset uses have no name; they go last, so no business is out of reach.
+ */
 function groups(industries: Industry[]): [string, Industry[]][] {
   const byGroup = new Map<string, Industry[]>();
   for (const i of industries) {
-    const group = i.group_name ?? 'Other';
+    const group = i.name === null ? 'Code only, no name' : (i.group_name ?? 'Other');
     byGroup.set(group, [...(byGroup.get(group) ?? []), i]);
   }
   return [...byGroup];
