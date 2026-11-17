@@ -7,8 +7,10 @@ flowchart LR
   R["Registrations<br/>xw6s-bcqm<br/>80,882 rows"]
   B["Business<br/>nx5f-3fxd<br/>14,178 rows"]
   R <-->|"tfilingstatus = address_id<br/>10,593 Business rows match"| B
-  R --> T["Our tables<br/>lane 2, docs/er/"]
+  R --> T["Our tables<br/>docs/er/"]
   B --> T
+  R -.->|"npm run import: every row"| T
+  B -.->|"npm run import: every row"| T
 ```
 
 ## What is here
@@ -86,17 +88,19 @@ Filled is the share of all rows, not only the sample. Keep? is a suggestion for 
 
 ## Decide
 
-- [ ] Which column joins the datasets: `tfilingstatus` with `address_id` alone, or also name and street?
+- [ ] Which column joins the datasets: `tfilingstatus` with `address_id` alone, or also name and street? Built: the import does not join them, it keeps both rows. `tfilingstatus` is saved as `business.address_id`, and the duplicates work (`duplicate_pair`) finds the pairs by address id, phone, or a similar name in the same ZIP.
 - [ ] Rows outside the parish (27,946): keep and flag, or leave out? Built in 003: kept, and flagged with `business.in_parish`.
 - [ ] One business per account (`taccount`), or one per address, since one address id has many accounts? Built as drawn in 003: one per account, plus one per Business-dataset row.
-- [ ] Do same-address pairs with different names count as the same business?
-- [ ] Where can phone numbers come from when only 425 Business rows have one?
+- [ ] Do same-address pairs with different names count as the same business? Built: they are listed as pairs, scored by how alike the two names are, so different names sink to the bottom. A curator decides each pair.
+- [ ] Where can phone numbers come from when only 425 Business rows have one? Built: the Business dataset is the only parish source. A contributor can suggest a phone number, and it is saved when a curator approves it.
 - [ ] The 453 filing numbers in `tfilingstatus`: drop them or keep them somewhere? Built in 003: kept as text in `business.address_id`.
 
 ## How these files were made
 
 On 2026-11-14, from `https://data.brla.gov/resource/xw6s-bcqm.csv` (offsets 0 and 50000) and `https://data.brla.gov/resource/nx5f-3fxd.csv` (offset 0), each with `$limit=50000&$order=:id`. Row counts matched `$select=count(*)` (80,882 and 14,178). Rows are copied as the API gave them, with its field names as the header. The rules are in the first table; evenly spaced means row `floor(i * n / m)` of the `n` sorted rows, for `i` from 0 to `m - 1`.
 
-A new database loads everything in this folder by itself: the `.sql` files as they are, and the two `.csv` files through `src/parish.ts`, which cleans them (see its comments). `npm run reset` loads them again. Tests start empty.
+A new database loads everything in this folder by itself: the `.sql` files as they are, and the two `.csv` files through `src/parish.ts`, which cleans them (see its comments). It then adds the made-up rows from `src/generate.ts`: more people, suggestions, claims, hours, lead lists, keys and API calls. `npm run reset` loads them all again. Tests start empty.
+
+For the whole parish, run `npm run import`. It downloads both datasets from the API and saves every row through the same `src/parish.ts`: 80,891 registrations and 14,178 Business rows on 2026-11-17, 95,069 businesses in all. It is safe to run again.
 
 Data from Open Data BR, City of Baton Rouge and Parish of East Baton Rouge.

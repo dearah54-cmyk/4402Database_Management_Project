@@ -8,6 +8,11 @@ Read and follow [CONTRIBUTING.md](CONTRIBUTING.md) before you change anything. T
 - Inside `db.transaction(async (tx) => …)`, use `tx` for every query, never `db`.
 - Stop `npm run dev` before running any other script that opens the database: Ctrl+C in its terminal, or `pkill -f "tsx watch.*src/server.ts"`. Killing only the npm process leaves the server running and holding `data/pglite.lock`.
 - Read and change private rows only through `asUser()`. The plain `db.query` sees every row. Views over private tables use `with (security_invoker = true)`.
+- A curator's change to a business sets `edited_at` in the same statement, so a re-import keeps it.
+- A test that adds businesses with plain SQL and then reads `duplicate_candidate` must run `select refresh_duplicate_pairs()` first. To empty the table, use `truncate business cascade`.
+- Each button in a screen sits in its own `<p>`, and a lone checkbox sits in a `<fieldset>`.
+- Tests never use the network. Do not run `npm run import` to check a change: it downloads about 95,000 businesses and takes minutes.
+- The API (`src/screens/api.tsx`) answers in JSON only and reads the key from the `Authorization` header, never a cookie.
 - Copy the shape of `src/screens/sources.tsx` and `test/sources.test.ts` for new screens and tests. Ask before inventing a new pattern.
 - Run `npm test` before you say a change is done, and commit what it changes: it formats files and redraws `docs/schema.md` and `docs/queries.md`.
 - Never commit secrets or `.env` files.
