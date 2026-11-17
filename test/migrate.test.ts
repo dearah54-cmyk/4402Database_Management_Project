@@ -3,8 +3,12 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import type { Db } from '../src/db.ts';
 import { loadSamples, migrate } from '../src/migrate.ts';
 import { emptyDb, freshDb } from './helpers.ts';
+
+const count = async (db: Db, sql: string) =>
+  (await db.query<{ n: number }>(`select count(*) as n from ${sql}`))[0].n;
 
 /** Writes migration files into a new temporary folder and returns its path. */
 async function folderWith(files: Record<string, string>): Promise<string> {
@@ -58,9 +62,29 @@ test('a migration edited after it ran is refused', async () => {
   await db.close();
 });
 
-test('the sample rows in db/sample load into a new database', async () => {
+test('the sample rows load into a new database with the generated data, once', async () => {
+  const db = await freshDb();
+  assert.equal(await count(db, 'account'), 0, 'a fresh test database starts empty');
+  const applied = await loadSamples(db);
+  assert.equal(applied.at(-1), 'sample/generated');
+  const people = await count(db, 'account');
+  assert.equal(people, 35);
+  assert.ok((await count(db, 'api_request')) > 0);
+  assert.equal(await count(db, "schema_migrations where name = 'sample/generated'"), 1);
+
+  // A second run loads nothing, so the people are not made twice.
+  assert.deepEqual(await loadSamples(db), []);
+  assert.equal(await count(db, 'account'), people);
+  await db.close();
+});
+
+test('a database loaded before the generated data existed is told to run npm run reset', async (t) => {
   const db = await freshDb();
   await loadSamples(db);
+  await db.exec("delete from schema_migrations where name = 'sample/generated'");
+  const log = t.mock.method(console, 'log', () => {});
+  assert.deepEqual(await loadSamples(db), []);
+  assert.match(String(log.mock.calls[0]?.arguments[0]), /generated.*npm run reset/);
   await db.close();
 });
 

@@ -69,6 +69,45 @@ test('the sign-in page lists every account', async () => {
   assert.match(page, /Nobody is signed in/);
 });
 
+test('the sign-in page groups people by role, the oldest account of each role first', async () => {
+  const names = {
+    curator: 'Cura',
+    contributor: 'Cona',
+    owner: 'Owna',
+    seller: 'Sella',
+    developer: 'Deva',
+  };
+  // Added newest role first, and two of each, to show the page does not just follow the ids.
+  for (const [role, name] of Object.entries(names).reverse()) {
+    for (const x of ['1', '2']) {
+      await db.query('insert into account (name, email, role) values ($1, $2, $3)', [
+        `${name} ${x}`,
+        `${name.toLowerCase()}${x}@group.example`,
+        role,
+      ]);
+    }
+  }
+  const page = await (await app.request('/sign-in')).text();
+  const at = (text: string) => page.indexOf(text);
+  const headings = ['Curators', 'Contributors', 'Owners', 'Sellers', 'Developers'];
+  for (const heading of headings) assert.match(page, new RegExp(`<h2>${heading}</h2>`));
+  const order = headings.map((heading) => at(`<h2>${heading}</h2>`));
+  assert.deepEqual(
+    order,
+    order.toSorted((a, b) => a - b),
+    'headings run curator to developer',
+  );
+  assert.ok(at('Cura 1 (curator)') < at('Cura 2 (curator)'));
+  assert.ok(at('Cura 2 (curator)') < at('<h2>Contributors</h2>'));
+  assert.ok(
+    at('<h2>Sellers</h2>') < at('Sella 1 (seller)') &&
+      at('Sella 2 (seller)') < at('<h2>Developers</h2>'),
+  );
+  // Each button is in a paragraph of its own.
+  const everyone = await db.query('select id from account');
+  assert.equal(page.match(/<p><button name="account"/g)?.length, everyone.length);
+});
+
 test('a form posted to /sign-in from another website is refused', async () => {
   const res = await post('/sign-in', { account: '1' }, '', 'https://evil.example');
   assert.equal(res.status, 403);

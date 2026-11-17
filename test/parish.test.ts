@@ -250,7 +250,11 @@ test('an industry keeps its name when the Business dataset later uses the code',
 test('the sample files load into a new database once, and are recorded', async () => {
   const fresh = await freshDb();
   const applied = await loadSamples(fresh);
-  assert.deepEqual(applied.slice(-2), ['sample/registrations.csv', 'sample/businesses.csv']);
+  assert.deepEqual(applied.slice(-3), [
+    'sample/registrations.csv',
+    'sample/businesses.csv',
+    'sample/generated',
+  ]);
   const count = (sql: string) => fresh.query<{ n: number }>(sql).then(([r]) => r.n);
   assert.equal(await count('select count(*) as n from business'), 4000);
   assert.equal(

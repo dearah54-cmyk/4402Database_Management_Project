@@ -14,6 +14,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Db } from './db.ts';
+import { generateData } from './generate.ts';
 import { importParish, parseCsv } from './parish.ts';
 
 const MIGRATIONS = join(import.meta.dirname, '../db/migrations');
@@ -92,9 +93,11 @@ export async function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
   const csvs = CSV_SAMPLES.filter((f) => existsSync(join(dir, f)));
   if (rows.length > 0) {
     const loaded = new Set(rows.map((row) => row.name));
-    const missing = [...(await readdir(dir)).filter((f) => f.endsWith('.sql')), ...csvs].filter(
-      (f) => !loaded.has(`sample/${f}`),
-    );
+    const missing = [
+      ...(await readdir(dir)).filter((f) => f.endsWith('.sql')),
+      ...csvs,
+      ...(csvs.length === 2 ? ['generated'] : []),
+    ].filter((f) => !loaded.has(`sample/${f}`));
     if (missing.length > 0) {
       console.log(
         `Not loaded yet: db/sample/${missing.join(', ')}. Run npm run reset to load them.`,
@@ -122,6 +125,18 @@ export async function loadSamples(db: Db, dir = SAMPLES): Promise<string[]> {
       }
     });
     applied.push(...csvs.map((f) => `sample/${f}`));
+    // Made-up people, claims, leads and API calls, on top of the real businesses. Recorded in the
+    // same transaction as the rows, so it never runs twice.
+    await generateData(db, {
+      alsoInTransaction: (tx) =>
+        tx
+          .query('insert into schema_migrations (name, sha256) values ($1, $2)', [
+            'sample/generated',
+            createHash('sha256').update('generated').digest('hex'),
+          ])
+          .then(() => undefined),
+    });
+    applied.push('sample/generated');
   }
   return applied;
 }

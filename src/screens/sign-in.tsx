@@ -5,9 +5,18 @@
 
 import { Hono } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
-import { findAccount, type Account } from '../account.tsx';
+import { findAccount, type Account, type Role } from '../account.tsx';
 import type { AppEnv, Db } from '../db.ts';
 import { Page } from '../page.tsx';
+
+// The groups on the page, in this order, with the heading for each.
+const GROUPS: [Role, string][] = [
+  ['curator', 'Curators'],
+  ['contributor', 'Contributors'],
+  ['owner', 'Owners'],
+  ['seller', 'Sellers'],
+  ['developer', 'Developers'],
+];
 
 const signIn = new Hono<AppEnv>();
 export default signIn;
@@ -38,13 +47,24 @@ async function signInPage(db: Db, user?: Account, error?: string) {
         <p>There are no accounts yet. Run npm run reset to load the sample people.</p>
       ) : (
         <form method="post" action="/sign-in">
-          {accounts.map((account) => (
-            <p>
-              <button name="account" value={account.id}>
-                {account.name} ({account.role})
-              </button>
-            </p>
-          ))}
+          {GROUPS.map(([role, heading]) => {
+            // The oldest account of a role is the sample person, so it comes first.
+            const group = accounts.filter((account) => account.role === role);
+            return (
+              group.length > 0 && (
+                <>
+                  <h2>{heading}</h2>
+                  {group.map((account) => (
+                    <p>
+                      <button name="account" value={account.id}>
+                        {account.name} ({account.role})
+                      </button>
+                    </p>
+                  ))}
+                </>
+              )
+            );
+          })}
         </form>
       )}
     </Page>
