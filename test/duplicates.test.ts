@@ -198,8 +198,8 @@ test('the shortcut for similar names finds exactly the pairs a full comparison f
 });
 
 test('the view reads saved pairs, and still hides a merge at once', async () => {
-  // The sample's opening and closing days refer to its businesses.
-  await db.exec('delete from status_change; delete from business');
+  // The sample's opening and closing days, and the generated leads and claims, refer to its businesses.
+  await db.exec('truncate business cascade');
   const a = await add('SAVED PAIR SHOP', { phone: '225-555-0111' });
   const b = await add('ANOTHER NAME', { phone: '225-555-0111' });
   await db.exec('select refresh_duplicate_pairs()');

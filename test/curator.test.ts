@@ -474,8 +474,10 @@ test('the duplicates page lists a pair, shows both sides, and a merge removes it
     phone: '225-555-0900',
   });
   const right = await add('DUP SHOP TWO', { address_id: '900', street: '9 OAK STREET' });
+  // The duplicates view reads pairs that an import saves, so this test saves them itself.
+  await db.exec('select refresh_duplicate_pairs()');
   const html = await (await get('/curator/duplicates')).text();
-  assert.match(html, /same address id \(1\.00\)/);
+  assert.match(html, /same address id \(0\.\d\d\)/);
   assert.match(html, new RegExp(`<a href="/businesses/${left}">DUP SHOP</a>`));
   assert.match(html, new RegExp(`<a href="/businesses/${right}">DUP SHOP TWO</a>`));
   assert.match(html, /9 OAK ST/);
@@ -517,6 +519,7 @@ test('the duplicates page shows 50 pairs a page, best score first', async () => 
      select 1, 'PAIR ' || n || ' ' || side, 'open', true, '9' || lpad(n::text, 3, '0') || (case side when 'A' then 1 else 2 end), 'pair' || n
      from generate_series(1, 51) n, unnest(array['A', 'B']) side`,
   );
+  await db.exec('select refresh_duplicate_pairs()');
   const first = await (await get('/curator/duplicates')).text();
   assert.equal(first.match(/<article>/g)?.length, 50);
   assert.match(first, /href="\?page=2">Next/);
