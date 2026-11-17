@@ -192,6 +192,15 @@ test('every developer has one or two keys in the br_ format, one key is revoked,
   );
   // Some calls fail, most work.
   assert.ok((await count(db, 'api_request where status >= 400')) > 0);
+  // A path goes with a status the API really gives it: page 0 is a 400, no such business a 404.
+  assert.equal(
+    await count(
+      db,
+      `api_request where (status = 400) <> (path = '/api/businesses?page=0')
+         or (status = 404) <> (path = '/api/businesses/999999999')`,
+    ),
+    0,
+  );
   assert.ok(
     (await count(db, 'api_request where status = 200')) > (await count(db, 'api_request')) / 2,
   );

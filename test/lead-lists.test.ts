@@ -272,7 +272,10 @@ test('notes: add, list newest first, change, delete', async () => {
     res = await post(`/lead-lists/notes/${first}`, { body });
     assert.equal(res.status, 422);
     // The error sits in that note's own form, not the Add a note form.
-    assert.match(await res.text(), /notes\/\d+">\s*<p class="error">A note must be/);
+    const refused = await res.text();
+    assert.match(refused, /notes\/\d+">\s*<p class="error">A note must be/);
+    // What the seller typed stays in the box, so it is not lost.
+    if (body.trim()) assert.ok(refused.includes(`>${body}</textarea>`));
   }
   assert.deepEqual(await db.query('select body from note where id = $1', [first]), [
     { body: 'Called, left a message' },

@@ -95,8 +95,13 @@ const FIXES: [string, string[]][] = [
   ['street', ['100 Main St', '2250 Government St', '7400 Perkins Rd']],
 ];
 // Only what the API can log: a call with no working key gets a 401 before it is logged, and the
-// API has no other paths and no rate limit.
+// API has no other paths and no rate limit. A path goes with the status it really gets: page 0
+// is a 400, and a business that does not exist is a 404.
 const PATHS = ['/api', '/api/businesses?q=cafe', '/api/businesses/{id}'];
+const PATH_FOR_STATUS: Record<number, string> = {
+  400: '/api/businesses?page=0',
+  404: '/api/businesses/999999999',
+};
 // The HTTP status of an API call, as how many chances out of 100.
 const STATUSES: [number, number][] = [
   [200, 88],
@@ -369,7 +374,7 @@ export async function generateData(
             'insert into api_request (api_key_id, path, status, requested_at) values ($1, $2, $3, $4)',
             [
               row.id,
-              pick(PATHS).replace('{id}', String(pick(businessIds))),
+              PATH_FOR_STATUS[status] ?? pick(PATHS).replace('{id}', String(pick(businessIds))),
               status,
               at(int(created, lastDay), int(10 * 60, 23 * 60)),
             ],

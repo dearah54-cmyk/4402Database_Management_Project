@@ -13,7 +13,12 @@ import { screens } from './screens.ts';
 export function createApp(db: Db) {
   const app = new Hono<AppEnv>();
   // Refuse form posts that come from another website (cross-site request forgery).
-  app.use(csrf());
+  // The API is left out: it never reads cookies, only a key in a header, so a forged page cannot use it,
+  // and a program that posts to it gets the API's JSON answer instead of a plain 403.
+  const formsOnly = csrf();
+  app.use((c, next) =>
+    c.req.path === '/api' || c.req.path.startsWith('/api/') ? next() : formsOnly(c, next),
+  );
   app.use('/pico.css', serveStatic({ path: './public/pico.classless.css' }));
   app.use('/style.css', serveStatic({ path: './public/style.css' }));
   // Lets Page find the signed-in person without every screen passing it along.

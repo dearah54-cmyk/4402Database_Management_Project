@@ -355,3 +355,28 @@ test('a key is never stored as it was given', async () => {
     assert.equal(n, 0, `${name} holds the key`);
   }
 });
+
+test('a post to the API from another website gets the API answer, and the website still refuses it', async () => {
+  const before = await requestCount();
+  const post = (path: string, headers: Record<string, string>) =>
+    app.request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers },
+      body: 'a=b',
+    });
+  const noKey = await post('/api/businesses', { origin: 'http://evil.example' });
+  assert.equal(noKey.status, 401);
+  assert.match(noKey.headers.get('content-type') ?? '', /^application\/json/);
+
+  const withKey = await post('/api/businesses', {
+    origin: 'http://evil.example',
+    authorization: `Bearer ${good.key}`,
+  });
+  assert.equal(withKey.status, 404);
+  assert.match(withKey.headers.get('content-type') ?? '', /^application\/json/);
+  assert.equal(await requestCount(), before + 1, 'the call with a key was written down');
+
+  // Every other path keeps the form check.
+  const form = await post('/sign-in', { origin: 'http://evil.example' });
+  assert.equal(form.status, 403);
+});

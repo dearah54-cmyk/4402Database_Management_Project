@@ -389,7 +389,7 @@ async function leadPage(
           <form method="post" action={`/lead-lists/notes/${note.id}`}>
             {error?.noteId === note.id && <p class="error">{error.text}</p>}
             <textarea name="body" maxlength={2000} required aria-label="Note">
-              {note.body}
+              {error?.noteId === note.id ? (error.draft ?? '') : note.body}
             </textarea>
             <p>
               <button>Save note</button>
@@ -454,7 +454,7 @@ leadLists.post('/notes/:noteId{[0-9]{1,9}}', only('seller'), async (c) => {
       tx.query<{ lead_id: number }>('select lead_id from note where id = $1', [noteId]),
     );
     if (!note) return c.notFound();
-    return c.html((await leadPage(c, note.lead_id, { text: reason, noteId }))!, 422);
+    return c.html((await leadPage(c, note.lead_id, { text: reason, noteId, draft: body }))!, 422);
   }
   return leadId === undefined ? c.notFound() : c.redirect(`/lead-lists/leads/${leadId}`, 303);
 });
