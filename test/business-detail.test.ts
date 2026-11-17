@@ -58,6 +58,6 @@ test('Nearby leaves out closed businesses, as the search it links to does', asyn
   await db.query("update business set status = 'closed', closed_on = '2020-01-01' where id = $1", [
     twin,
   ]);
-  assert.match(await text(`/businesses/${shop}`), /No other businesses within 1 mile/);
+  assert.match(await text(`/businesses/${shop}`), /No other open businesses within 1 mile/);
   await db.query("update business set status = 'open', closed_on = null where id = $1", [twin]);
 });

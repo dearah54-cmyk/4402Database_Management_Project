@@ -141,7 +141,8 @@ header nav ul:first-of-type li:first-child strong {
 /* [role='search'] below: Pico's own rules for it are more specific than a bare tag. */
 header form[role='search'] {
   display: flex;
-  flex: 1 1 22ch;
+  flex: 1 1 10em;
+  max-width: 22em;
   align-items: center;
   width: auto;
   min-width: 0;
@@ -178,7 +179,7 @@ header button {
   color: var(--muted);
 }
 
-/* A row of buttons that belong together: <div class="actions">, each button directly in it. */
+/* A row of buttons that belong together: <div class="actions">, each button's form (or the button itself) directly in it. */
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -188,6 +189,28 @@ header button {
 }
 .actions > * {
   margin: 0;
+}
+
+/* The word of a status keeps its colour: open --note, closed --warn. */
+[data-status='open'] {
+  color: var(--note);
+}
+[data-status='closed'] {
+  color: var(--warn);
+}
+
+/* The business search form: Name, Industry and ZIP in one row from 700px up; everything else under them. */
+@media (min-width: 700px) {
+  form[data-form='filters'] {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 1.5fr);
+    gap: 0 2ch;
+  }
+  form[data-form='filters'] > div,
+  form[data-form='filters'] > fieldset,
+  form[data-form='filters'] > p {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Numbers: charts two to a row on a wide screen, tiles across the whole width. */

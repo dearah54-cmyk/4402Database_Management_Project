@@ -84,7 +84,7 @@ The front page, `/numbers`, draws every file in `db/metrics/`.
 
 1. Copy `src/screens/sources.tsx` to a new file, such as `businesses.tsx`. Nothing else to edit: its address is its file name (`/businesses`) and its `title` is its menu link. `export const roles: Role[] = ['seller']` shows that link only to sellers.
 2. Copy `test/sources.test.ts` to test it.
-3. Write plain HTML: Pico (`public/pico.classless.css`) styles it, and `public/theme.css` gives it the site's dark look. The only classes are `error`, for a form's error line, and `actions`. A lone button sits in its own `<p>`, because Pico does not space buttons. Buttons that belong side by side, such as Approve and Reject, sit directly in one `<div class="actions">`. A lone checkbox sits in a `<fieldset>`.
+3. Write plain HTML: Pico (`public/pico.classless.css`) styles it, and `public/theme.css` gives it the site's dark look. The only classes in a screen are `error`, for a form's error line, and `actions` (`numbers` and `tiles` belong only to the chart and Numbers code). A lone button sits in its own `<p>`, because Pico does not space buttons. Buttons that belong side by side, such as Approve and Reject, sit in one `<div class="actions">`, each button's form directly in it. A lone checkbox sits in a `<fieldset>`.
 
 `sources.tsx` also shows the search box and pages for a long list. Every file in `src/screens/` is a screen, so code that two screens share goes in `src/`, like `src/list.tsx`.
 

@@ -130,7 +130,7 @@ test('a business with no point has no Nearby section; one with no neighbours say
   const lonely = await add('LONELY SHOP', { latitude: 30.9, longitude: -91.9 });
   const alone = await text(`/businesses/${lonely}`);
   assert.match(alone, /<h2>Nearby<\/h2>/);
-  assert.match(alone, /No other businesses within 1 mile/);
+  assert.match(alone, /No other open businesses within 1 mile/);
 });
 
 test('a business outside the parish looks for neighbours outside it too', async () => {

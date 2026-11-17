@@ -77,8 +77,11 @@ test('one broken metric shows its error and the others still draw', async () => 
   const [ok, sql, head] = await loadMetrics(db, dir);
   assert.equal(ok.error, undefined);
   assert.match(sql.error ?? '', /nowhere_at_all/);
-  assert.match(head.error ?? '', /3_head\.sql: the second line/);
-  assert.match(String(Chart({ m: sql })), /<p class="error">2_sql\.sql: .*nowhere_at_all/);
+  assert.match(head.error ?? '', /^db\/metrics\/3_head\.sql: the second line/);
+  assert.match(
+    String(Chart({ m: sql })),
+    /<p class="error">db\/metrics\/2_sql\.sql: [^<]*nowhere_at_all/,
+  );
   assert.match(String(Chart({ m: ok })), />5</);
 });
 
@@ -112,4 +115,51 @@ test('/ goes to /numbers', async () => {
   const res = await createApp(db).request('/');
   assert.equal(res.status, 302);
   assert.equal(res.headers.get('location'), '/numbers');
+});
+
+test('a failed metric is not cached, so it runs again once it is fixed', async () => {
+  await db.exec('drop table if exists metric_probe');
+  const dir = await folderWith({
+    '1_p.sql': '-- Probe\n-- chart: tiles\nselect n as "N" from metric_probe;',
+  });
+  assert.match(
+    (await loadMetrics(db, dir))[0].error ?? '',
+    /^db\/metrics\/1_p\.sql: .*metric_probe/,
+  );
+  await db.exec('create table metric_probe as select 7 as n');
+  const [again] = await loadMetrics(db, dir);
+  assert.equal(again.error, undefined);
+  assert.deepEqual(again.rows, [{ N: 7 }]);
+  await db.exec('drop table metric_probe');
+});
+
+test('an edited file replaces its cache entry, and a hit needs the same text', async () => {
+  const dir = await folderWith({ '1_e.sql': '-- E\n-- chart: tiles\nselect 1 as "one";' });
+  const [first] = await loadMetrics(db, dir);
+  await writeFile(join(dir, '1_e.sql'), '-- E\n-- chart: tiles\nselect 2 as "two";');
+  const [second] = await loadMetrics(db, dir);
+  assert.deepEqual(second.columns, ['two']);
+  assert.notEqual(second, first);
+  assert.equal((await loadMetrics(db, dir))[0], second);
+});
+
+test('a blank line in the header does not drop the notes', () => {
+  const m = parseMetric('a.sql', '-- T\n-- chart: bar\n\n-- note: one\n\n-- note: two\nselect 1;');
+  assert.deepEqual(m.notes, ['one', 'two']);
+  assert.equal(m.sql, 'select 1;');
+});
+
+test('two statements are refused, with a sentence on PostgreSQL and the driver error on PGlite', async () => {
+  const dir = await folderWith({
+    '1_two.sql': '-- Two\n-- chart: tiles\nselect 1 as a; select 2 as b;',
+  });
+  const [m] = await loadMetrics(db, dir);
+  assert.ok(m.error, 'two statements must be an error');
+  if (process.env.TEST_DATABASE_URL)
+    assert.match(m.error, /db\/metrics\/1_two\.sql: write one SQL statement/);
+});
+
+test('"Open now" says it counts both datasets', async () => {
+  const [glance] = await loadMetrics(db);
+  assert.match(glance.notes.join(' '), /both city datasets.*appear twice/);
 });

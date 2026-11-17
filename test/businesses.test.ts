@@ -161,7 +161,18 @@ test('closed businesses show only when asked, and an industry with no name shows
   // A code with no name but a group shows the group.
   await db.query("update industry set group_name = 'Retail Trade' where naics_code = '453000'");
   assert.match(await get('/businesses?q=capitol'), /<td>Retail Trade<\/td>/);
+  // In the dropdown the group is already the <optgroup> label, so the option says NAICS.
+  assert.match(
+    await get('/businesses'),
+    /<optgroup label="Retail Trade"><option value="\d+">NAICS 453000<\/option>/,
+  );
   await db.query("update industry set group_name = null where naics_code = '453000'");
+});
+
+test('the status word carries its meaning in a colour hook, and the filter form can lay out in a row', async () => {
+  const html = await get('/businesses?q=capitol');
+  assert.match(html, /<span data-status="open">open<\/span>/);
+  assert.match(await get('/businesses'), /<form method="get" data-form="filters">/);
 });
 
 test('the search form is not a one-row group, so its fields stack', async () => {

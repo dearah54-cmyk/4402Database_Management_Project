@@ -48,7 +48,11 @@ export function parseMetric(
   }
   let i = 2;
   const notes: string[] = [];
-  while (lines[i]?.startsWith('-- note:')) notes.push(lines[i++].slice(8).trim());
+  // Blank lines in the header are skipped, so a gap before a note never drops it.
+  while (lines[i] !== undefined && (lines[i].trim() === '' || lines[i].startsWith('-- note:'))) {
+    if (lines[i].trim() !== '') notes.push(lines[i].slice(8).trim());
+    i++;
+  }
   const sql = lines.slice(i).join('\n').trim();
   if (!sql.split('\n').some((line) => line.trim() && !line.trim().startsWith('--'))) {
     throw new Error(`${path} has a header but no SQL. Write one SQL statement under it.`);
@@ -58,7 +62,8 @@ export function parseMetric(
 
 // ponytail: the cache lives in this one process, per database object. If the page gets slow, have
 // the import refresh a materialized view for the slow metric instead.
-const cache = new WeakMap<Queryable, Map<string, { at: number; metric: Metric }>>();
+// An entry holds the file's text, so an edited file runs again and each path keeps only its newest entry.
+const cache = new WeakMap<Queryable, Map<string, { at: number; text: string; metric: Metric }>>();
 
 /** Every metric in db/metrics, in file-name order. One broken metric comes back with an error and the rest still run. */
 export async function loadMetrics(db: Queryable, dir = METRICS): Promise<Metric[]> {
@@ -67,10 +72,9 @@ export async function loadMetrics(db: Queryable, dir = METRICS): Promise<Metric[
   const metrics: Metric[] = [];
   for (const file of files) {
     const text = await readFile(join(dir, file), 'utf8');
-    // Keyed by the file's text too, so an edited file shows at once.
-    const key = join(dir, file) + '\0' + text;
+    const key = join(dir, file);
     const hit = saved.get(key);
-    if (hit && Date.now() - hit.at < MINUTES * 60_000) {
+    if (hit && hit.text === text && Date.now() - hit.at < MINUTES * 60_000) {
       metrics.push(hit.metric);
       continue;
     }
@@ -78,6 +82,8 @@ export async function loadMetrics(db: Queryable, dir = METRICS): Promise<Metric[
     try {
       const head = parseMetric(file, text);
       const rows = await db.query(head.sql);
+      // On PostgreSQL, two statements come back as a list of results, not rows.
+      if (!Array.isArray(rows)) throw new Error(`db/metrics/${file}: write one SQL statement`);
       metric = { ...head, columns: rows[0] ? Object.keys(rows[0]) : [], rows };
     } catch (err) {
       const title = text.startsWith('-- ') ? text.slice(3).split('\n')[0].trim() : file;
@@ -89,10 +95,14 @@ export async function loadMetrics(db: Queryable, dir = METRICS): Promise<Metric[
         sql: '',
         columns: [],
         rows: [],
-        error: (err as Error).message,
+        // Every message names the file once: parseMetric's already do.
+        error: (err as Error).message.startsWith('db/metrics/')
+          ? (err as Error).message
+          : `db/metrics/${file}: ${(err as Error).message}`,
       };
     }
-    saved.set(key, { at: Date.now(), metric });
+    // A broken metric is never cached, so fixing the database or the file shows at once.
+    if (!metric.error) saved.set(key, { at: Date.now(), text, metric });
     metrics.push(metric);
   }
   return metrics;

@@ -8,13 +8,29 @@ import type { Metric } from './metrics.ts';
 /** One colour per series, in this order. */
 const COLOURS = ['--accent', '--link', '--note', '--warn', '--key', '--silver', '--bronze'];
 const colour = (i: number) => `var(${COLOURS[i % COLOURS.length]})`;
+/** A dots kind with a meaning gets that meaning's colour (open is --note, closed --warn, new --key); any other kind takes the next series colour. */
+const KIND_COLOURS: Record<string, string> = {
+  Open: '--note',
+  Closed: '--warn',
+  New: '--key',
+  'Opened in the last 12 months': '--key',
+};
+/** Pixels one character of the 11px chart text takes, for leaving room at an edge. */
+const CHAR = 6.7;
 /** The data table under a chart stops here, so a map of thousands of dots stays a small page. */
 const MAX_TABLE_ROWS = 200;
 
 /** A number, or text that is one (PostgreSQL's numeric type arrives as text, such as '75.3'). Anything else is undefined. */
 function num(v: unknown): number | undefined {
-  if (typeof v === 'number') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
   return typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : undefined;
+}
+
+/** A number for a table cell: a real number, or the text of a decimal such as '75.3'. Whole-number text, such as a ZIP, stays text. */
+function cellNumber(v: unknown): number | undefined {
+  return typeof v === 'number' || (typeof v === 'string' && /^-?\d+\.\d+$/.test(v))
+    ? num(v)
+    : undefined;
 }
 
 /** 1234.5 as "1,234.5". A column name ending in % puts a % after the number. */
@@ -40,12 +56,12 @@ function niceStep(span: number, count: number): number {
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-function Legend({ names }: { names: string[] }) {
+function Legend({ names, colours }: { names: string[]; colours?: string[] }) {
   return (
     <p>
       {names.map((name, i) => (
         <>
-          <span style={`color:${colour(i)}`}>■</span> {name}{' '}
+          <span style={`color:${colours?.[i] ?? colour(i)}`}>■</span> {name}{' '}
         </>
       ))}
     </p>
@@ -62,7 +78,11 @@ function Line({ m }: { m: Metric }) {
   const step = niceStep(Math.max(...values, 0) - Math.min(...values, 0), 5);
   const lo = Math.floor(Math.min(...values, 0) / step) * step;
   const hi = Math.max(Math.ceil(Math.max(...values, 0) / step) * step, lo + step);
-  const [left, right, top, bottom, W, H] = [52, 10, 10, 24, 420, 260];
+  // The last label is centred on the last point, so leave room for half of it (and at least 10).
+  const labelRoom = (Math.max(...m.rows.map((r) => String(r[m.columns[0]]).length)) * CHAR) / 2 + 2;
+  const [left, right, top, bottom, W, H] = [52, Math.max(10, labelRoom), 10, 24, 420, 260];
+  // Fraction digits the step needs, so small steps such as 0.2 do not all read "0".
+  const digits = Math.max(0, -Math.floor(Math.log10(step)));
   const x = (i: number) =>
     m.rows.length === 1
       ? (left + W - right) / 2
@@ -82,7 +102,7 @@ function Line({ m }: { m: Metric }) {
           <>
             <line x1={left} x2={W - right} y1={y(t)} y2={y(t)} style="stroke:var(--line)" />
             <text x={left - 6} y={y(t) + 4} text-anchor="end" style="fill:var(--muted)">
-              {show('', t)}
+              {t.toLocaleString('en-US', { maximumFractionDigits: digits })}
             </text>
           </>
         ))}
@@ -144,8 +164,11 @@ function Bar({ m }: { m: Metric }) {
   const values = m.rows.map((r) => num(r[valueCol]) ?? 0);
   const [lo, hi] = [Math.min(...values, 0), Math.max(...values, 0)];
   const [W, labelW, rowH] = [420, 150, 30];
-  // Room at the left for a negative bar's number, and at the right for a positive one's.
-  const [x0, x1] = [labelW + 6 + (lo < 0 ? 46 : 0), W - 56];
+  // Room at the left for the longest negative number, and at the right for the longest positive one.
+  const room = (sign: number) =>
+    Math.max(0, ...values.filter((v) => v * sign > 0).map((v) => show(valueCol, v).length)) * CHAR +
+    8;
+  const [x0, x1] = [labelW + 6 + room(-1), W - Math.max(8, room(1))];
   const x = (v: number) => x0 + ((x1 - x0) * (v - lo)) / (hi - lo || 1);
   const H = m.rows.length * rowH + 4;
   return (
@@ -188,7 +211,7 @@ function Bar({ m }: { m: Metric }) {
           </g>
         );
       })}
-      <line x1={x(0)} x2={x(0)} y1="0" y2={H} style="stroke:var(--muted)" />
+      <line x1={r1(x(0))} x2={r1(x(0))} y1="0" y2={H} style="stroke:var(--muted)" />
     </svg>
   );
 }
@@ -200,7 +223,7 @@ function Tiles({ m }: { m: Metric }) {
       {m.columns.map((c) => (
         <div>
           <strong>{show(c, row[c])}</strong>
-          <small>{c}</small>
+          <small>{c.replace(/ %$/, '')}</small>
         </div>
       ))}
     </div>
@@ -214,7 +237,9 @@ function Table({ m, limit = Infinity }: { m: Metric; limit?: number }) {
         <tr>
           {m.columns.map((c) => (
             <th
-              style={m.rows.some((r) => typeof r[c] === 'number') ? 'text-align:right' : undefined}
+              style={
+                m.rows.some((r) => cellNumber(r[c]) !== undefined) ? 'text-align:right' : undefined
+              }
             >
               {c}
             </th>
@@ -225,8 +250,8 @@ function Table({ m, limit = Infinity }: { m: Metric; limit?: number }) {
         {m.rows.slice(0, limit).map((r) => (
           <tr>
             {m.columns.map((c) => (
-              <td style={typeof r[c] === 'number' ? 'text-align:right' : undefined}>
-                {typeof r[c] === 'number' ? show(c, r[c]) : String(r[c] ?? '')}
+              <td style={cellNumber(r[c]) === undefined ? undefined : 'text-align:right'}>
+                {cellNumber(r[c]) === undefined ? String(r[c] ?? '') : show(c, r[c])}
               </td>
             ))}
           </tr>
@@ -247,7 +272,9 @@ function Dots({ m }: { m: Metric }) {
       : [{ lat, lon, value: num(r.value) ?? 1, kind: String(r.kind ?? '') }];
   });
   if (dots.length === 0) return <p>No points.</p>;
-  const kinds = [...new Set(dots.map((d) => d.kind))];
+  // The kind with the fewest dots is drawn last, on top, so a small layer is never hidden under a big one.
+  const count = (kind: string) => dots.filter((d) => d.kind === kind).length;
+  const kinds = [...new Set(dots.map((d) => d.kind))].sort((a, b) => count(b) - count(a));
   const [minLat, maxLat] = [
     Math.min(...dots.map((d) => d.lat)),
     Math.max(...dots.map((d) => d.lat)),
@@ -265,7 +292,11 @@ function Dots({ m }: { m: Metric }) {
   );
   const H = (maxLat - minLat) * scale + 2 * pad;
   const left = (W - (maxLon - minLon) * squeeze * scale) / 2;
-  const maxValue = Math.max(...dots.map((d) => d.value));
+  const maxValue = Math.max(0, ...dots.map((d) => d.value));
+  // A kind with a meaning gets its colour; the others take the series order.
+  const colours = kinds.map((kind, k) =>
+    KIND_COLOURS[kind] ? `var(${KIND_COLOURS[kind]})` : colour(k),
+  );
   return (
     <>
       <svg
@@ -275,7 +306,8 @@ function Dots({ m }: { m: Metric }) {
         style="width:100%;height:auto"
       >
         {kinds.map((kind, k) => (
-          <g style={`fill:${colour(k)};fill-opacity:.7`}>
+          // The first layer is dimmer; each layer drawn after it has bigger dots.
+          <g style={`fill:${colours[k]};fill-opacity:${k === 0 ? 0.6 : 0.85}`}>
             {/* Built as one string: thousands of JSX nodes would make the page slow. Only numbers and the escaped kind go in. */}
             {raw(
               dots
@@ -285,7 +317,7 @@ function Dots({ m }: { m: Metric }) {
                     left + (d.lon - minLon) * squeeze * scale,
                     pad + (maxLat - d.lat) * scale,
                   ];
-                  const r = 0.8 + 3.2 * Math.sqrt(d.value / maxValue);
+                  const r = 0.8 + k + 3.2 * Math.sqrt(Math.max(0, d.value) / (maxValue || 1));
                   return `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r)}"><title>${escapeHtml(kind ? kind + ': ' : '')}${show('', d.value)}</title></circle>`;
                 })
                 .join(''),
@@ -293,7 +325,7 @@ function Dots({ m }: { m: Metric }) {
           </g>
         ))}
       </svg>
-      {kinds.length > 1 && <Legend names={kinds} />}
+      {kinds.length > 1 && <Legend names={kinds} colours={colours} />}
     </>
   );
 }
@@ -310,11 +342,12 @@ const drawing: Record<Metric['chart'], (props: { m: Metric }) => Child> = {
 export function Chart({ m }: { m: Metric }) {
   let picture: Child;
   try {
-    if (m.error) throw new Error(m.error);
     picture = m.rows.length === 0 ? <p>No rows.</p> : drawing[m.chart]({ m });
   } catch (err) {
-    picture = <p class="error">{`${m.file}: ${(err as Error).message}`}</p>;
+    picture = <p class="error">{`db/metrics/${m.file}: ${(err as Error).message}`}</p>;
   }
+  // A metric that failed to load already names its file in its message.
+  if (m.error) picture = <p class="error">{m.error}</p>;
   const showData = !m.error && m.rows.length > 0 && m.chart !== 'table';
   return (
     <figure data-chart={m.chart}>

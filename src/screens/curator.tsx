@@ -164,7 +164,7 @@ curator.get('/', async (c) => {
   return c.html(
     <Page title="Curator">
       <p>
-        <a href="/curator/duplicates">Possible duplicates: {duplicates}</a>
+        <a href="/curator/duplicates">Possible duplicates: {duplicates.toLocaleString('en-US')}</a>
       </p>
 
       <h2>Suggestions waiting</h2>

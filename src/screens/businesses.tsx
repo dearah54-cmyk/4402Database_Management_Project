@@ -1,7 +1,8 @@
 // Businesses: the public directory. Anyone may search it and read a business, signed in or not.
 //
 //   GET /businesses       the search: name, industry, ZIP, boxes to include closed businesses and
-//                         businesses outside the parish (open ones only unless ticked), and ?near=<business id>&miles=<1 to 25> for businesses close to one
+//                         businesses outside the parish, and ?near=<business id>&miles=<1 to 25> for
+//                         businesses close to one. It shows open businesses unless the closed box is ticked.
 //   GET /businesses/:id   one business, with everything we hold about it, the businesses near it,
 //                         and, for a signed-in person, a link to what their role can do with it
 //
@@ -68,10 +69,13 @@ businesses.get('/', async (c) => {
   const groupOf = new Map(industries.map((i) => [i.naics_code, i.group_name]));
   return c.html(
     <Page title="Businesses">
-      <p>Every business registered in East Baton Rouge Parish.</p>
-      <form method="get">
+      <p>
+        Every business registered in East Baton Rouge Parish. Open businesses show unless you tick
+        Include closed businesses.
+      </p>
+      <form method="get" data-form="filters">
         {center && (
-          <>
+          <div>
             <input type="hidden" name="near" value={String(center.id)} />
             <label>
               Miles from {center.name}
@@ -80,7 +84,7 @@ businesses.get('/', async (c) => {
             <p>
               <a href={withoutNear(c.req.url)}>Search everywhere again</a>
             </p>
-          </>
+          </div>
         )}
         <label>
           Name
@@ -94,7 +98,7 @@ businesses.get('/', async (c) => {
               <optgroup label={group}>
                 {list.map((i) => (
                   <option value={String(i.id)} selected={i.id === industry}>
-                    {industryName(i)}
+                    {i.name ?? `NAICS ${i.naics_code}`}
                   </option>
                 ))}
               </optgroup>
@@ -142,7 +146,9 @@ businesses.get('/', async (c) => {
                   (b.naics_code && `NAICS ${b.naics_code}`)}
               </td>
               <td>{[b.street, b.zip].filter(Boolean).join(', ')}</td>
-              <td>{b.status}</td>
+              <td>
+                <span data-status={b.status}>{b.status}</span>
+              </td>
               <td>{b.opened_on}</td>
               {center && <td>{b.miles?.toFixed(2)}</td>}
             </tr>
@@ -219,7 +225,7 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
   const user = c.var.user;
   const yesNo = (value: boolean | null) => (value === null ? '' : value ? 'Yes' : 'No');
   const fields: [string, Child][] = [
-    ['Status', b.status],
+    ['Status', <span data-status={b.status}>{b.status}</span>],
     ['Legal name', b.legal_name],
     ['Opened', b.opened_on],
     ['Closed', b.closed_on],
@@ -333,7 +339,7 @@ businesses.get('/:id{[0-9]{1,9}}', async (c) => {
         <>
           <h2>Nearby</h2>
           {nearby.length === 0 ? (
-            <p>No other businesses within 1 mile.</p>
+            <p>No other open businesses within 1 mile.</p>
           ) : (
             <ul>
               {nearby.map((other) => (
@@ -408,14 +414,9 @@ function withoutNear(url: string): string {
   return `?${params}`;
 }
 
-/** An industry's name, else its group's name, else "NAICS 813410": never a bare code. */
-function industryName(i: Industry): string {
-  return i.name ?? i.group_name ?? `NAICS ${i.naics_code}`;
-}
-
 /**
  * The industries grouped by group name, in order; a code with no group goes under "Other".
- * Codes only the Business dataset uses have no name; they sit last in their group, shown by code.
+ * Codes only the Business dataset uses have no name; they sit last in their group, shown as "NAICS <code>" (the results column shows their group's name instead).
  */
 function groups(industries: Industry[]): [string, Industry[]][] {
   const byGroup = new Map<string, Industry[]>();
