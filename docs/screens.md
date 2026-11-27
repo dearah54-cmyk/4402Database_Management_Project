@@ -37,6 +37,22 @@ Open to everyone, signed in or not: Numbers (the landing page), Businesses, Sour
 
 A signed-in person sees "What you can do" on a business page, with the link for their role: edit, suggest a fix, claim, save as a lead, or API keys.
 
+## Screenshots
+
+Taken at 1280 pixels wide, signed in as the sample account for each role (accounts 1 to 5 on the sign-in page).
+
+| Screen      | Who           | Screenshots                                                                                                                                                                     |
+| ----------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Numbers     | Anyone        | [Numbers](screenshots/01-numbers.png)                                                                                                                                           |
+| Businesses  | Anyone        | [Search](screenshots/02-businesses-search.png), [a business](screenshots/03-business-page.png), [a business, signed in as a seller](screenshots/17-business-page-signed-in.png) |
+| Sources     | Anyone        | [Sources](screenshots/04-sources.png)                                                                                                                                           |
+| Sign in     | Anyone        | [Sign in](screenshots/05-sign-in.png)                                                                                                                                           |
+| Curator     | 1 Curator     | [Pending work](screenshots/06-curator.png), [duplicates](screenshots/07-curator-duplicates.png), [edit a business](screenshots/08-curator-edit-business.png)                    |
+| Suggest     | 2 Contributor | [My suggestions](screenshots/09-suggest.png), [new suggestion](screenshots/10-suggest-new.png)                                                                                  |
+| My business | 3 Owner       | [My claims](screenshots/11-my-business.png), [hours and services](screenshots/12-my-business-hours-services.png), [claim a business](screenshots/13-my-business-claim.png)      |
+| Lead lists  | 4 Seller      | [My lists](screenshots/14-lead-lists.png), [one list](screenshots/15-lead-list.png), [one lead and its notes](screenshots/16-lead.png)                                          |
+| API keys    | 5 Developer   | [API keys](screenshots/18-api-keys.png)                                                                                                                                         |
+
 ## How a screen is built
 
 - Copy `src/screens/sources.tsx`, the worked example.

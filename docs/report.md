@@ -21,32 +21,36 @@ flowchart LR
 
 Green: made by a command, not written by hand.
 
-| #   | Section                           | Owner      | Comes from                                                                              | Status                                                 |
-| --- | --------------------------------- | ---------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| -   | README setup                      | Lane 1     | `README.md`                                                                             | Written; the clean-machine check is left               |
-| 1   | Description                       | Lane 5     | This file                                                                               | Draft below                                            |
-| 2   | E-R diagram                       | Lane 2     | `docs/er/README.md`                                                                     | Built: its three diagrams match the 16 tables          |
-| 3   | Relational schema                 | Lane 2     | `docs/schema.md`, drawn by `npm test`                                                   | Made by a command                                      |
-| 4   | Test queries with sample outcomes | Lane 2     | `db/queries/`, written to `docs/queries.md` by `npm test`                               | Made by a command: 5 queries                           |
-| 5   | Interfaces                        | Lanes 4, 5 | `docs/screens.md`, screenshots (WP8)                                                    | Screens built and described; screenshots not taken yet |
-| 6   | Participation                     | Lane 5     | `docs/participation.md`, written by `npm run report`; lane 5 adds a sentence per person | The command works; run it last, with the sentences     |
-| -   | Data: real records                | Lane 3     | `npm run import`, `db/sample/`                                                          | Draft below                                            |
-| -   | Data: quality checks              | Lane 3     | `duplicate_pair`, the curator's duplicates page                                         | Draft below                                            |
-| -   | Data: generated records           | Lane 2     | `src/generate.ts`                                                                       | Draft below                                            |
+| #   | Section                           | Owner      | Comes from                                                                              | Status                                             |
+| --- | --------------------------------- | ---------- | --------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| -   | README setup                      | Lane 1     | `README.md`                                                                             | Written; the clean-machine check is left           |
+| 1   | Description                       | Lane 5     | This file                                                                               | Written below                                      |
+| 2   | E-R diagram                       | Lane 2     | `docs/er/README.md`                                                                     | Built: its three diagrams match the 16 tables      |
+| 3   | Relational schema                 | Lane 2     | `docs/schema.md`, drawn by `npm test`                                                   | Made by a command                                  |
+| 4   | Test queries with sample outcomes | Lane 2     | `db/queries/`, written to `docs/queries.md` by `npm test`                               | Made by a command: 5 queries                       |
+| 5   | Interfaces                        | Lanes 4, 5 | `docs/screens.md`, screenshots in `docs/screenshots/`                                   | Screens built, described and screenshotted         |
+| 6   | Participation                     | Lane 5     | `docs/participation.md`, written by `npm run report`; lane 5 adds a sentence per person | The command works; run it last, with the sentences |
+| -   | Data: real records                | Lane 3     | `npm run import`, `db/sample/`                                                          | Draft below                                        |
+| -   | Data: quality checks              | Lane 3     | `duplicate_pair`, the curator's duplicates page                                         | Draft below                                        |
+| -   | Data: generated records           | Lane 2     | `src/generate.ts`                                                                       | Draft below                                        |
 
-## 1 Description (draft)
+## 1 Description
 
-Draft for lane 5 to rewrite in their own words.
+East Baton Rouge Parish publishes its business records as open data, but only as raw tables. You can download them, but you can't easily ask them a question. Which businesses are near me? What opened in my ZIP code this year? How many restaurants are still open after five years? Biz-Radar loads those records into a PostgreSQL database and puts a website, a command line and an API on top of it.
 
-Biz-Radar turns the parish's public business records into a database people can search and work with. It holds the businesses registered in East Baton Rouge Parish, with their industry, address and status.
+The parish publishes two datasets. On 2026-11-17, Registrations had 80,891 business accounts (37,361 open, 43,530 closed), and Business had 14,178 businesses with an address. Both change daily, so `npm run import` can load them again at any time. A curator's edits survive a re-import.
 
-On 2026-11-17 the parish's open data had 80,891 registrations (37,361 open, 43,530 closed) and 14,178 businesses with addresses. It changes daily.
+The front page, Numbers, shows what the data says. It has openings and closures each year, how many businesses survive N years, the busiest industries and ZIP codes, a map, and what the data is missing. Each chart is one SQL file in `db/metrics/`.
 
-- **Public directory:** anyone searches by name, industry, ZIP code or distance.
-- **Private lead workspaces:** a seller saves businesses into lists, tracks each from "new" to "won", and keeps private notes.
-- **API:** other programs, including AI agents, query the directory with an API key.
+Five kinds of users sign in, and each has its own screen:
 
-Five kinds of users: curator, contributor, business owner, seller, developer.
+- **Curator:** keeps the data right. Approves or rejects suggestions and claims, edits businesses, closes and reopens them, and merges duplicates.
+- **Contributor:** suggests a new business or a fix to one. A curator reviews it.
+- **Business owner:** claims their business. After a curator approves the claim, they add opening hours and services.
+- **Seller:** keeps private lead lists. Saves businesses as leads, moves each one through the stages from "new" to "won" or "lost", and writes notes. Only the seller can see their own lists. The database enforces this with row-level security, not just the app.
+- **Developer:** makes API keys. Other programs send a key to `/api` and get the same search back as JSON.
+
+Anyone who isn't signed in can still read Numbers, search the directory and open any business page.
 
 ## Data (drafts)
 
@@ -87,6 +91,7 @@ The parish data has no people, suggestions, claims, hours, leads or API calls, s
 
 ## Left for this lane
 
-- Screenshots of each screen (WP8).
-- The README check on a clean Mac and a clean Windows machine (WP8).
-- Rewrite section 1 and the Data drafts in your own words, add a sentence per person to the participation list, and run `npm run report` last.
+- Done: screenshots of each screen, in `docs/screenshots/` and listed in `docs/screens.md`. Retake them after the last screen change.
+- Done: the README check on a clean Mac. On 2026-11-27, a fresh clone ran `npm run dev`, served the site, and passed `npm test` (293 tests). Left: the same check on a clean Windows machine.
+- Done: section 1. Left: lanes 2 and 3 rewrite the Data drafts in their own words.
+- Last, after every lane is merged: add a sentence per person to the participation list, then run `npm run report`.
