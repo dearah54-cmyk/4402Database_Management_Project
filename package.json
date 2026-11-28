@@ -13,6 +13,7 @@
     "cli": "tsx src/cli.ts",
     "queries": "npm install && tsx src/queries.ts",
     "report": "npm install && tsx src/participation.ts --write",
+    "dump": "npm install && tsx src/dump.ts",
     "test": "npm install && tsx src/schema.ts --write && tsx src/queries.ts --write && prettier --write --log-level warn . && tsc && tsx --test --test-concurrency=1 \"test/**/*.test.ts\""
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite-tools": "0.4.16",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
     "prettier": "^3.10.0",
