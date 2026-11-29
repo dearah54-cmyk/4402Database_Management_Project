@@ -58,6 +58,8 @@ export interface Db extends Queryable {
    */
   transaction<T>(fn: (tx: Queryable) => Promise<T>): Promise<T>;
   close(): Promise<void>;
+  /** On PGlite only: the engine itself, which npm run dump hands to pg_dump. */
+  pglite?: PGlite;
 }
 
 /** Opens DATABASE_URL if it is set, else the PGlite files in data/pglite. "memory://" opens a throwaway one. */
@@ -115,6 +117,7 @@ async function openPglite(dataDir: string): Promise<Db> {
   let closing: Promise<void> | undefined;
   return {
     ...wrap(lite),
+    pglite: lite,
     transaction: (fn) => lite.transaction((tx) => fn(wrap(tx))),
     // Ctrl+C reaches npm run dev twice (from the terminal and from tsx watch), so close only once.
     close: () =>

@@ -27,8 +27,17 @@ Then open http://127.0.0.1:3000, which shows the Numbers. Sign in as any of the 
 | `npm run cli -- <command>` | The command line. `search cafe --zip 708` finds businesses; with no command it prints help     |
 | `npm run queries`          | Prints the test queries and what they return on the sample rows                                |
 | `npm run report`           | Writes `docs/participation.md`, who did what, from the git history                             |
+| `npm run dump`             | Writes `db/biz-radar.sql`: every table, constraint and sample row in one PostgreSQL file       |
 
 Stop `npm run dev` before `npm run import` or `npm run cli`: the database opens for one program at a time.
+
+**Without Node:** `db/biz-radar.sql` holds the whole sample database (every table, constraint and row) and loads into any PostgreSQL 18:
+
+```
+createdb bizradar
+psql -d bizradar -f db/biz-radar.sql
+psql -d bizradar -f db/queries/01_open_by_industry_group.sql
+```
 
 ## Your lane
 
@@ -60,6 +69,7 @@ flowchart LR
 ```text
 db/migrations/   the schema: one numbered SQL file per change
 db/sample/       sample rows a new database loads (tests don't)
+db/biz-radar.sql the whole sample database in one file, made by npm run dump
 db/queries/      the test queries: one SQL file each, run by npm test
 db/metrics/      the numbers on the front page: one SQL file each, drawn by src/chart.tsx
 docs/schema.md   the database diagram, drawn by npm test
