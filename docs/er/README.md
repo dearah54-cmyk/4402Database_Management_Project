@@ -130,12 +130,12 @@ erDiagram
 
 Decide:
 
-- [ ] One `business` row per parish account (drawn), or one per place? Registrations has one row per account; the Business dataset has one per address id and no account number. Built as drawn in 003: one row per account, plus one row per Business-dataset row (no account number). Matching the two is lane 3's duplicates work. Built: `duplicate_pair` (007) holds the pairs, which every import refreshes, and a curator merges them on `/curator/duplicates`.
-- [ ] Address as columns on `business` (drawn), or an `address` table keyed by the parish address id? In Registrations that id is in `tfilingstatus`, not `address_id`, and 453 values such as `A-103454` are not numbers. Built as drawn in 003: columns on `business`, with `address_id` as text.
-- [ ] How is a merge of two duplicates recorded so nothing is lost? `merged_into_id` on the duplicate (drawn), or a `merge` table that says who merged, when and why? Built as drawn in 003. Built: the curator screen sets it, and moves any business already merged into the duplicate over to the one kept. Who merged and when is not recorded, only `edited_at`.
-- [ ] Which parish columns do we keep? Left out: `tcontactperson` (often a person's name), `townership`, `taccttype`, `tacctlocation`, `tquickopen`, `tphysicaladdress2`, the mailing address, and Business's `address_authority`. Add any back? Built as drawn in 003: none added back.
-- [ ] Does a `suggestion` hold its changes as one `jsonb` column (drawn), or as one row per field changed? Built as drawn in 004: one `jsonb` object with only the fields that changed, never empty, at most 4,000 characters.
-- [ ] Does `industry` hold the 65 short NAICS codes in Registrations (drawn), or a full NAICS list? The Business dataset uses 656 codes, 599 of them not in Registrations (3,613 rows). Built in 003: a row for every code either dataset uses, with a name only where Registrations gives one (65 codes). Not a full NAICS list. The sample rows give 287 industries and the full import 659.
+- [x] One `business` row per parish account (drawn), or one per place? Registrations has one row per account; the Business dataset has one per address id and no account number. Built as drawn in 003: one row per account, plus one row per Business-dataset row (no account number). Matching the two is lane 3's duplicates work. Built: `duplicate_pair` (007) holds the pairs, which every import refreshes, and a curator merges them on `/curator/duplicates`.
+- [x] Address as columns on `business` (drawn), or an `address` table keyed by the parish address id? In Registrations that id is in `tfilingstatus`, not `address_id`, and 453 values such as `A-103454` are not numbers. Built as drawn in 003: columns on `business`, with `address_id` as text.
+- [x] How is a merge of two duplicates recorded so nothing is lost? `merged_into_id` on the duplicate (drawn), or a `merge` table that says who merged, when and why? Built as drawn in 003. Built: the curator screen sets it, and moves any business already merged into the duplicate over to the one kept. Who merged and when is not recorded, only `edited_at`.
+- [x] Which parish columns do we keep? Left out: `tcontactperson` (often a person's name), `townership`, `taccttype`, `tacctlocation`, `tquickopen`, `tphysicaladdress2`, the mailing address, and Business's `address_authority`. Add any back? Built as drawn in 003: none added back.
+- [x] Does a `suggestion` hold its changes as one `jsonb` column (drawn), or as one row per field changed? Built as drawn in 004: one `jsonb` object with only the fields that changed, never empty, at most 4,000 characters.
+- [x] Does `industry` hold the 65 short NAICS codes in Registrations (drawn), or a full NAICS list? The Business dataset uses 656 codes, 599 of them not in Registrations (3,613 rows). Built in 003: a row for every code either dataset uses, with a name only where Registrations gives one (65 codes). Not a full NAICS list. The sample rows give 287 industries and the full import 659.
 
 ## Part 2, Private lead workspaces
 
@@ -191,12 +191,12 @@ erDiagram
 
 Decide:
 
-- [ ] Does every private table get its own `account_id`, so `asUser()` hides other people's rows with the one-line rule from `sign-in`, or does only `workspace` have it (drawn) and the rest reach it through joins? Built: every private table has its own `account_id`, and each child points at its parent together with it, so a lead cannot sit in another seller's list.
-- [ ] Does a workspace have one owner (drawn), or a team (add a `workspace_member` table)? Built as drawn: one owner. A seller's first visit to `/lead-lists` makes the workspace "My workspace".
-- [ ] Is `stage` a text column with a check (drawn), or a `stage` table? Built as drawn: a text column with a check. The six stages are new, contacted, qualified, proposal, won and lost.
-- [ ] Does a note hang on the `lead` (drawn), or on the `business`, so it survives when the lead is deleted? Built as drawn: on the lead. Deleting a lead deletes its notes.
-- [ ] Can one business sit in several lists of one workspace (drawn), or only once per workspace? Built as drawn: several lists, but only once in each list.
-- [ ] Does an account have one role (drawn), or several (an `account_role` table)? A seller may also be a developer. Built as drawn in 002: one role per account, a check on the `role` column.
+- [x] Does every private table get its own `account_id`, so `asUser()` hides other people's rows with the one-line rule from `sign-in`, or does only `workspace` have it (drawn) and the rest reach it through joins? Built: every private table has its own `account_id`, and each child points at its parent together with it, so a lead cannot sit in another seller's list.
+- [x] Does a workspace have one owner (drawn), or a team (add a `workspace_member` table)? Built as drawn: one owner. A seller's first visit to `/lead-lists` makes the workspace "My workspace".
+- [x] Is `stage` a text column with a check (drawn), or a `stage` table? Built as drawn: a text column with a check. The six stages are new, contacted, qualified, proposal, won and lost.
+- [x] Does a note hang on the `lead` (drawn), or on the `business`, so it survives when the lead is deleted? Built as drawn: on the lead. Deleting a lead deletes its notes.
+- [x] Can one business sit in several lists of one workspace (drawn), or only once per workspace? Built as drawn: several lists, but only once in each list.
+- [x] Does an account have one role (drawn), or several (an `account_role` table)? A seller may also be a developer. Built as drawn in 002: one role per account, a check on the `role` column.
 
 ## Part 3, API
 
@@ -229,9 +229,9 @@ erDiagram
 
 Decide:
 
-- [ ] Do we store the API key (so we can show it again) or only its hash (drawn: show it once, when it is made)? Built as drawn: only the hash. The whole key shows once, on the page that follows making it.
-- [ ] One `api_request` row per call (drawn: the usage count is a `count(*)`), or one counter row per key per day? Built as drawn: one row per call. A call with a key we do not know, or a revoked one, leaves no row.
-- [ ] Is a key revoked by setting `revoked_at` (drawn: the request history stays), or by deleting the row? Built as drawn: `revoked_at`, and the key's calls stay.
+- [x] Do we store the API key (so we can show it again) or only its hash (drawn: show it once, when it is made)? Built as drawn: only the hash. The whole key shows once, on the page that follows making it.
+- [x] One `api_request` row per call (drawn: the usage count is a `count(*)`), or one counter row per key per day? Built as drawn: one row per call. A call with a key we do not know, or a revoked one, leaves no row.
+- [x] Is a key revoked by setting `revoked_at` (drawn: the request history stays), or by deleting the row? Built as drawn: `revoked_at`, and the key's calls stay.
 
 ## Built
 
