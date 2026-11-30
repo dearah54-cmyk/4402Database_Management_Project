@@ -583,6 +583,18 @@ test('curator can correct unusual dates', async () => {
   for (const opened_on of ['2026-02-30', '9999-12-31']) {
     assert.equal((await post(path, { opened_on })).status, 422);
   }
+  // An open business has no closing date, and a closing date never comes before the opening.
+  assert.equal(
+    (await post(path, { opened_on: '2020-01-01', closed_on: '2021-01-01' })).status,
+    422,
+  );
+  const closed = await add('CLOSED SHOP', {
+    status: 'closed',
+    opened_on: '2020-01-01',
+    closed_on: '2021-01-01',
+  });
+  const backwards = { opened_on: '2020-01-01', closed_on: '2019-01-01' };
+  assert.equal((await post(`/curator/businesses/${closed}/dates`, backwards)).status, 422);
 
   const res = await post(path, { opened_on: '2020-01-01' });
   assert.equal(res.status, 303);

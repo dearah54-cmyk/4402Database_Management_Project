@@ -16,8 +16,9 @@
 //
 // Nothing is deleted. A business is closed or merged, and a suggestion or claim is rejected.
 // Every change to a business sets edited_at, so a re-import keeps the curator's edited fields.
-// A registration's status still follows the parish data. The Business dataset has no status,
-// so a re-import leaves a closed or reopened business of that dataset as the curator set it.
+// A registration's status and closing date still follow the parish data. The Business dataset
+// has no status, so a re-import leaves a closed or reopened business of that dataset as the
+// curator set it.
 //
 // A merge sets merged_into_id on the business that goes away. Businesses that were already
 // merged into it are moved to the one we keep. That way a merged business always points
@@ -400,6 +401,7 @@ curator.post(`${id}/dates`, async (c) => {
     return '/curator/odd-dates';
   });
 });
+
 curator.post(`${id}/close`, async (c) => {
   const businessId = Number(c.req.param('id'));
   const date = String((await c.req.parseBody()).closed_on ?? '').trim();
@@ -560,7 +562,6 @@ type DateIssue = {
 curator.get('/odd-dates', async (c) => {
   const { page, size, offset } = paging(c);
 
-  // Flag unusual dates for curator review
   const found = await c.var.db.query<DateIssue>(
     `with flagged as (
        select id, name, opened_on::text, closed_on::text,
