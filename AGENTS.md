@@ -15,7 +15,7 @@ Read and follow [CONTRIBUTING.md](CONTRIBUTING.md) before you change anything. T
 - Tests never use the network. Do not run `npm run import` to check a change: it downloads about 95,000 businesses and takes minutes.
 - The API (`src/screens/api.tsx`) answers in JSON only and reads the key from the `Authorization` header, never a cookie.
 - Copy the shape of `src/screens/sources.tsx` and `test/sources.test.ts` for new screens and tests. Ask before inventing a new pattern.
-- Run `npm test` before you say a change is done, and commit what it changes: it formats files and redraws `docs/schema.md` and `docs/queries.md`.
+- Run `npm test` before you say a change is done, and commit what it changes: it formats files and rewrites `docs/schema.md` and `docs/queries.md`.
 - Never commit secrets or `.env` files.
 - Each lane's starting file (CONTRIBUTING.md, "Your lane") has **Decide** items. Those choices belong to the person and their group: ask them, never settle one yourself.
 - Asked to hand in work? Never push to `main`. On `main`, first make a branch named for the lane and topic: `git switch -c lane2-business`. Run `npm test`, commit everything, then `git push -u origin HEAD`. Give the person this link to open the pull request, with your branch name in it: `https://github.com/dearah54-cmyk/4402Database_Management_Project/compare/main...lane2-business?quick_pull=1`. They write its description.

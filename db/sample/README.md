@@ -2,16 +2,10 @@
 
 Real rows from the parish's two business datasets, so everyone can build and test against the real thing.
 
-```mermaid
-flowchart LR
-  R["Registrations<br/>xw6s-bcqm<br/>80,882 rows"]
-  B["Business<br/>nx5f-3fxd<br/>14,178 rows"]
-  R <-->|"tfilingstatus = address_id<br/>10,593 Business rows match"| B
-  R --> T["Our tables<br/>docs/er/"]
-  B --> T
-  R -.->|"npm run import: every row"| T
-  B -.->|"npm run import: every row"| T
-```
+- Registrations: dataset `xw6s-bcqm`, 80,882 rows.
+- Business: dataset `nx5f-3fxd`, 14,178 rows.
+- They join on `tfilingstatus` (Registrations) = `address_id` (Business). 10,593 Business rows match.
+- `npm run import` loads every row of both into our tables (`docs/er/`).
 
 ## What is here
 
@@ -20,7 +14,11 @@ flowchart LR
 | `businesses.csv`    | 2,000 | Business      | All 463 rows with a phone or website, plus 1,537 of the other 13,715, evenly spaced in `address_id` order. Sorted by `address_id`.                          |
 | `registrations.csv` | 2,000 | Registrations | 1,600 of the 3,007 rows that match a chosen business, plus 400 of the 77,875 that match none, both evenly spaced in `taccount` order. Sorted by `taccount`. |
 
-The sample leans toward the parish: 160 of its 2,000 Registrations rows (8%) are outside it, against 35% in the full data. It has 996 open and 1,004 closed rows. 987 of the 2,000 businesses find a row in the Registrations sample.
+The sample leans toward the parish:
+
+- 160 of its 2,000 Registrations rows (8%) are outside it, against 35% in the full data.
+- It has 996 open and 1,004 closed rows.
+- 987 of the 2,000 businesses find a row in the Registrations sample.
 
 ## Columns
 
@@ -80,27 +78,45 @@ Filled is the share of all rows, not only the sample. Keep? is a suggestion for 
 ## Traps
 
 - **`address_id` in Registrations is not an address id.** It holds one letter (M 37,790, L 23,149, I 16,064, Q 3,854, H 19, A 4, S 1, O 1). No Registrations row shares a value with Business `address_id`.
-- **The real join is `tfilingstatus`.** 38,800 rows have it; 38,347 are numbers and 453 are filing numbers such as `N-25238`. 21,473 Registrations rows hold an id found in Business, and 10,593 of the 14,178 Business rows find at least one. On those pairs the ZIP agrees 18,211 times and the street is the same text 6,076 times (ignoring case and extra spaces).
-- **An address id is a building, not a business.** 14,516 of the 21,473 pairs have a `tname` that differs from the Business name (ignoring case and extra spaces): `GILLEYS GALLERY & FRAMING LLC` and `BRIDAL BOUTIQUE OF BR INC` are both open at 8750 FLORIDA BLVD. The same business is written differently: Registrations has `STATE LUMBER & SUPPLY CO INC` at `2646 HIGHLAND ROAD` where Business has `2646 HIGHLAND RD`, and `COCREHAM BRICK & STONE INC` at `2214 BEAUMONT DRIVE` ZIP 70809 where Business has `2214 BEAUMONT DR` ZIP 70806.
+- **The real join is `tfilingstatus`.**
+  - 38,800 rows have it: 38,347 are numbers and 453 are filing numbers such as `N-25238`.
+  - 21,473 Registrations rows hold an id found in Business.
+  - 10,593 of the 14,178 Business rows find at least one.
+  - On those pairs the ZIP agrees 18,211 times and the street is the same text 6,076 times (ignoring case and extra spaces).
+- **An address id is a building, not a business.** 14,516 of the 21,473 pairs have a `tname` that differs from the Business name (ignoring case and extra spaces).
+  - `GILLEYS GALLERY & FRAMING LLC` and `BRIDAL BOUTIQUE OF BR INC` are both open at 8750 FLORIDA BLVD.
+  - Registrations has `STATE LUMBER & SUPPLY CO INC` at `2646 HIGHLAND ROAD`. Business has `2646 HIGHLAND RD`.
+  - Registrations has `COCREHAM BRICK & STONE INC` at `2214 BEAUMONT DRIVE` ZIP 70809. Business has `2214 BEAUMONT DR` ZIP 70806.
 - **Many rows are not in the parish.** 27,946 of 80,882 are coded "Outside EBR Parish" (10,021) or "Outside Louisiana" (17,925). 10,917 of them have a Louisiana street address, so the state alone does not tell you.
 - **Thin columns.** `tquickopen` is `True` on 2 rows. Phone is on 425 Business rows and website on 343 (463 have either).
 - **One value can span three lines.** `geolocation` has line breaks inside its quotes on all 79,818 filled rows, so `registrations.csv` has 5,950 lines for 2,000 rows.
 
 ## Decide
 
-- [ ] Which column joins the datasets: `tfilingstatus` with `address_id` alone, or also name and street? Built: the import does not join them, it keeps both rows. `tfilingstatus` is saved as `business.address_id`, and the duplicates work (`duplicate_pair`) finds the pairs by address id, phone, or a similar name in the same ZIP.
-- [ ] Rows outside the parish (27,946): keep and flag, or leave out? Built in 003: kept, and flagged with `business.in_parish`.
-- [ ] One business per account (`taccount`), or one per address, since one address id has many accounts? Built as drawn in 003: one per account, plus one per Business-dataset row.
-- [ ] Do same-address pairs with different names count as the same business? Built: they are listed as pairs, scored by how alike the two names are, so different names sink to the bottom. A curator decides each pair.
-- [ ] Where can phone numbers come from when only 425 Business rows have one? Built: the Business dataset is the only parish source. A contributor can suggest a phone number, and it is saved when a curator approves it.
-- [ ] The 453 filing numbers in `tfilingstatus`: drop them or keep them somewhere? Built in 003: kept as text in `business.address_id`.
+- [ ] Which column joins the datasets? Built: the import does not join them and keeps both rows. `tfilingstatus` is saved as `business.address_id`. `duplicate_pair` finds pairs by address id, phone, or a similar name in the same ZIP.
+- [ ] Rows outside the parish (27,946): keep or leave out? Built: kept, flagged with `business.in_parish`.
+- [ ] One business per account (`taccount`) or per address? Built: one per account, plus one per Business-dataset row.
+- [ ] Do same-address pairs with different names count as one business? Built: listed as pairs, scored by name likeness, so different names sink to the bottom. A curator decides each pair.
+- [ ] Where can phone numbers come from when only 425 Business rows have one? Built: the Business dataset is the only parish source. A contributor can suggest one, saved when a curator approves.
+- [ ] The 453 filing numbers in `tfilingstatus`: drop or keep? Built: kept as text in `business.address_id`.
 
 ## How these files were made
 
-On 2026-11-14, from `https://data.brla.gov/resource/xw6s-bcqm.csv` (offsets 0 and 50000) and `https://data.brla.gov/resource/nx5f-3fxd.csv` (offset 0), each with `$limit=50000&$order=:id`. Row counts matched `$select=count(*)` (80,882 and 14,178). Rows are copied as the API gave them, with its field names as the header. The rules are in the first table; evenly spaced means row `floor(i * n / m)` of the `n` sorted rows, for `i` from 0 to `m - 1`.
+On 2026-11-14, from these URLs, each with `$limit=50000&$order=:id`:
 
-A new database loads everything in this folder by itself: the `.sql` files as they are, and the two `.csv` files through `src/parish.ts`, which cleans them (see its comments). It then adds the made-up rows from `src/generate.ts`: more people, suggestions, claims, hours, lead lists, keys and API calls. `npm run reset` loads them all again. Tests start empty.
+- `https://data.brla.gov/resource/xw6s-bcqm.csv` (offsets 0 and 50000)
+- `https://data.brla.gov/resource/nx5f-3fxd.csv` (offset 0)
 
-For the whole parish, run `npm run import`. It downloads both datasets from the API and saves every row through the same `src/parish.ts`: 80,891 registrations and 14,178 Business rows on 2026-11-17, 95,069 businesses in all. It is safe to run again.
+Row counts matched `$select=count(*)` (80,882 and 14,178). Rows are copied as the API gave them, with its field names as the header. The rules are in the first table. Evenly spaced means row `floor(i * n / m)` of the `n` sorted rows, for `i` from 0 to `m - 1`.
+
+A new database loads everything in this folder by itself:
+
+- the `.sql` files as they are;
+- the two `.csv` files through `src/parish.ts`, which cleans them (see its comments);
+- the made-up rows from `src/generate.ts`: more people, suggestions, claims, hours, lead lists, keys and API calls.
+
+`npm run reset` loads them all again. Tests start empty.
+
+For the whole parish, run `npm run import`. It downloads both datasets from the API and saves every row through `src/parish.ts`: 80,891 registrations and 14,178 Business rows on 2026-11-17, 95,069 businesses in all. It is safe to run again.
 
 Data from Open Data BR, City of Baton Rouge and Parish of East Baton Rouge.
