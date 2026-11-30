@@ -42,7 +42,7 @@ newThisWeek.get('/', async (c) => {
        and b.in_parish
        and b.merged_into_id is null
        and b.opened_on between current_date - 7 and current_date
-     order by b.opened_on desc, b.name
+     order by b.opened_on desc, b.name, b.id
      limit $1 offset $2`,
     [size + 1, offset],
   );

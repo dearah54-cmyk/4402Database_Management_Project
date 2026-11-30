@@ -89,7 +89,7 @@ zips.get('/:zip', async (c) => {
        and b.in_parish
        and b.merged_into_id is null
        and b.name ilike '%' || $2 || '%'
-     order by b.name
+     order by b.name, b.id
      limit $3 offset $4`,
     [zip, q, size + 1, offset],
   );

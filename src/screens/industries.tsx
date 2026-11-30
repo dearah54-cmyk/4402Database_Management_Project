@@ -1,6 +1,6 @@
 // Industries: browse open businesses by NAICS industry. Anyone may read it.
 //
-//   GET /industries       every industry with its count of open businesses, most businesses first
+//   GET /industries       each industry that has open businesses, with its count, most businesses first
 //   GET /industries/:id   the open businesses in one industry
 //
 // Like the Businesses search, it counts only businesses in the parish that are not merged duplicates.
@@ -109,7 +109,7 @@ industries.get('/:id{[0-9]{1,9}}', async (c) => {
        and in_parish
        and merged_into_id is null
        and name ilike '%' || $2 || '%'
-     order by name
+     order by name, id
      limit $3 offset $4`,
     [id, q, size + 1, offset],
   );
