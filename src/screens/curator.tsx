@@ -166,6 +166,9 @@ curator.get('/', async (c) => {
       <p>
         <a href="/curator/duplicates">Possible duplicates: {duplicates.toLocaleString('en-US')}</a>
       </p>
+      <p>
+        <a href="/curator/odd-dates">Unusual dates</a>
+      </p>
 
       <h2>Suggestions waiting</h2>
       {suggestions.length === 0 && <p>Nothing is waiting.</p>}
@@ -349,7 +352,48 @@ curator.post(id, async (c) => {
     return `/businesses/${businessId}`;
   });
 });
+curator.post(`${id}/dates`, async (c) => {
+  const businessId = Number(c.req.param('id'));
+  const form = await c.req.parseBody();
+  const opened = String(form.opened_on ?? '').trim() || null;
+  const closed = String(form.closed_on ?? '').trim() || null;
 
+  return change(c, async (tx) => {
+    const business = await lockBusiness(tx, businessId);
+
+    // Check that the dates are real and not in the future
+    for (const date of [opened, closed]) {
+      if (!date) continue;
+      const time = Date.parse(`${date}T00:00:00Z`);
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        date < '0001-01-01' ||
+        Number.isNaN(time) ||
+        new Date(time).toISOString().slice(0, 10) !== date ||
+        date > today()
+      ) {
+        throw new Stop('Enter a valid date no later than today.', 422);
+      }
+    }
+
+    if (opened && closed && closed < opened)
+      throw new Stop('Closing date cannot be before opening date.', 422);
+
+    if (closed && business.status !== 'closed')
+      throw new Stop('Only a closed business has a closing date.', 422);
+
+    await tx.query(
+      `update business
+       set opened_on = $2, closed_on = $3, edited_at = now()
+       where id = $1
+       and (opened_on is distinct from $2::date
+         or closed_on is distinct from $3::date)`,
+      [businessId, opened, closed],
+    );
+
+    return '/curator/odd-dates';
+  });
+});
 curator.post(`${id}/close`, async (c) => {
   const businessId = Number(c.req.param('id'));
   const date = String((await c.req.parseBody()).closed_on ?? '').trim();
@@ -450,7 +494,22 @@ function EditPage({
           <button>Save</button>
         </p>
       </form>
-
+      <h2>Correct dates</h2>
+      <form method="post" action={`/curator/businesses/${business.id}/dates`}>
+        <label>
+          Opened on
+          <input name="opened_on" type="date" value={business.opened_on ?? ''} />
+        </label>
+        {business.status === 'closed' && (
+          <label>
+            Closed on
+            <input name="closed_on" type="date" value={business.closed_on ?? ''} />
+          </label>
+        )}
+        <p>
+          <button>Save dates</button>
+        </p>
+      </form>
       <h2>{business.status === 'open' ? 'Close' : 'Reopen'}</h2>
       {business.status === 'open' ? (
         <form method="post" action={`/curator/businesses/${business.id}/close`}>
@@ -487,6 +546,76 @@ function EditPage({
     </Page>
   );
 }
+// ---- Unusual dates ----
+
+type DateIssue = {
+  id: number;
+  name: string;
+  opened_on: string | null;
+  closed_on: string | null;
+  issue: string;
+};
+
+curator.get('/odd-dates', async (c) => {
+  const { page, size, offset } = paging(c);
+
+  // Flag unusual dates for curator review
+  const found = await c.var.db.query<DateIssue>(
+    `with flagged as (
+       select id, name, opened_on::text, closed_on::text,
+         case
+           when opened_on > $1::date then 'Future opening date'
+           when closed_on > $1::date then 'Future closing date'
+           when closed_on < opened_on then 'Closed before opening'
+         end as issue
+       from business
+       where merged_into_id is null
+     )
+     select * from flagged
+     where issue is not null
+     order by name, id
+     limit $2 offset $3`,
+    [today(), size + 1, offset],
+  );
+
+  return c.html(
+    <Page title="Unusual dates">
+      <p>Review businesses with unusual dates.</p>
+      {found.length === 0 ? (
+        <p>No unusual dates found.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              {['Business', 'Opened', 'Closed', 'Issue'].map((heading) => (
+                <th>{heading}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {found.slice(0, size).map((row) => (
+              <tr>
+                <td>
+                  <a href={`/curator/businesses/${row.id}`}>{row.name}</a>
+                </td>
+                <td>{row.opened_on ?? '—'}</td>
+                <td>{row.closed_on ?? '—'}</td>
+                <td>{row.issue}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <Pager page={page} more={found.length > size} />
+      <p>
+        <a href="/curator/duplicates">Review possible duplicates</a>
+      </p>
+      <p>
+        <a href="/curator">Back to the desk</a>
+      </p>
+    </Page>,
+  );
+});
 
 // ---- Duplicates ----
 

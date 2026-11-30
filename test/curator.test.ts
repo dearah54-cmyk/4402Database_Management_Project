@@ -79,7 +79,13 @@ const other = await add('OTHER SHOP');
 test('signed out goes to sign-in, the wrong role gets a 403, a forged post gets a 403', async () => {
   const pending = await suggest({ phone: '1' }, cafe);
   const pendingClaim = await claim(other);
-  const gets = ['/curator', '/curator/duplicates', `/curator/businesses/${cafe}`];
+  const gets = [
+    '/curator',
+    '/curator/duplicates',
+    '/curator/odd-dates',
+    `/curator/businesses/${cafe}`,
+  ];
+
   const posts = [
     `/curator/suggestions/${pending}/approve`,
     `/curator/suggestions/${pending}/reject`,
@@ -526,4 +532,64 @@ test('the duplicates page shows 50 pairs a page, best score first', async () => 
   const second = await (await get('/curator/duplicates?page=2')).text();
   assert.equal(second.match(/<article>/g)?.length, 1);
   assert.doesNotMatch(second, />Next</);
+});
+test('unusual dates lists suspicious dates and excludes valid or merged businesses', async () => {
+  const future = await add('FUTURE OPENING', {
+    opened_on: '9999-12-31',
+  });
+
+  await add('FUTURE CLOSING', {
+    status: 'closed',
+    closed_on: '9999-12-31',
+  });
+
+  await add('INVALID DATE ORDER', {
+    status: 'closed',
+    opened_on: '2020-01-01',
+    closed_on: '2019-01-01',
+  });
+
+  await add('VALID DATES', {
+    opened_on: '2020-01-01',
+  });
+
+  await add('MISSING DATES');
+
+  await add('MERGED BUSINESS', {
+    opened_on: '9999-12-31',
+    merged_into_id: future,
+  });
+
+  const res = await get('/curator/odd-dates');
+  assert.equal(res.status, 200);
+
+  const html = await res.text();
+
+  for (const issue of ['Future opening date', 'Future closing date', 'Closed before opening']) {
+    assert.ok(html.includes(issue));
+  }
+
+  assert.match(html, new RegExp(`/curator/businesses/${future}"`));
+  assert.doesNotMatch(html, /VALID DATES|MISSING DATES|MERGED BUSINESS/);
+  assert.match(await (await get('/curator')).text(), /href="\/curator\/odd-dates"/);
+});
+test('curator can correct unusual dates', async () => {
+  const shop = await add('DATE CORRECTION SHOP', {
+    opened_on: '9999-12-31',
+  });
+  const path = `/curator/businesses/${shop}/dates`;
+
+  for (const opened_on of ['2026-02-30', '9999-12-31']) {
+    assert.equal((await post(path, { opened_on })).status, 422);
+  }
+
+  const res = await post(path, { opened_on: '2020-01-01' });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/curator/odd-dates');
+
+  const saved = await row('select opened_on, edited_at from business where id = $1', [shop]);
+
+  assert.equal(saved.opened_on, '2020-01-01');
+  assert.ok(saved.edited_at);
+  assert.doesNotMatch(await (await get('/curator/odd-dates')).text(), /DATE CORRECTION SHOP/);
 });
