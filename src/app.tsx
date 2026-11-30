@@ -20,7 +20,6 @@ export function createApp(db: Db) {
     c.req.path === '/api' || c.req.path.startsWith('/api/') ? next() : formsOnly(c, next),
   );
   app.use('/pico.css', serveStatic({ path: './public/pico.classless.css' }));
-  app.use('/style.css', serveStatic({ path: './public/style.css' }));
   app.use('/theme.css', serveStatic({ path: './public/theme.css' }));
   app.use('/temple8.woff', serveStatic({ path: './public/temple8.woff' }));
   // Lets Page find the signed-in person without every screen passing it along.

@@ -70,17 +70,17 @@ Because the public parish datasets only contain business registrations and locat
 
 ### Where the numbers come from
 
-| Numbers                                                                                                         | Where they came from                                                                                                                   |
-| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| 80,891 registrations; 14,178 Business rows; 95,069 businesses; 659 industries                                   | `npm run import` on 2026-11-17, counted afterwards with SQL; the integrator's run and a second run for these docs gave the same counts |
-| 67,122 in the parish and 27,947 outside, each split by open and closed; 124,421 status changes                  | The same import, counted with SQL                                                                                                      |
-| 37,361 open and 43,530 closed registrations                                                                     | `select status, count(*)` on the Registrations rows after the import; Business rows all count as open                                  |
-| 152,769 pairs: 138,715; 127; 13,927                                                                             | `select reason, count(*) from duplicate_pair group by reason` after the full import                                                    |
-| 4 ms for the 50 best pairs                                                                                      | `select * from duplicate_candidate order by score desc, business_id, other_id limit 50`, timed on the full data                        |
-| About 42 seconds to find the pairs                                                                              | The data builder's timing of `refresh_duplicate_pairs()` on its own, on the full data                                                  |
-| 453 filing numbers; 4,000 sample businesses (2,000 of each dataset)                                             | `db/sample/README.md`, counted on the download of 2026-11-14                                                                           |
-| 3,304 sample pairs: 3,086; 127; 91                                                                              | `npm run reset`, then the same `group by` on `duplicate_pair`, 2026-11-17                                                              |
-| 35 people; 28 suggestions; 14 claims; 38 hours; 17 services; 17 lists; 119 leads; 116 notes; 10 keys; 500 calls | `npm run reset`, then `count(*)` on each table and `group by status`, 2026-11-17                                                       |
+| Numbers                                                                                                         | Where they came from                                                                                            |
+| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 80,891 registrations; 14,178 Business rows; 95,069 businesses; 659 industries                                   | `npm run import` on 2026-11-17, counted afterwards with SQL; a second run gave the same counts                  |
+| 67,122 in the parish and 27,947 outside, each split by open and closed; 124,421 status changes                  | The same import, counted with SQL                                                                               |
+| 37,361 open and 43,530 closed registrations                                                                     | `select status, count(*)` on the Registrations rows after the import; Business rows all count as open           |
+| 152,769 pairs: 138,715; 127; 13,927                                                                             | `select reason, count(*) from duplicate_pair group by reason` after the full import                             |
+| 4 ms for the 50 best pairs                                                                                      | `select * from duplicate_candidate order by score desc, business_id, other_id limit 50`, timed on the full data |
+| About 42 seconds to find the pairs                                                                              | Timed by running `refresh_duplicate_pairs()` on its own, on the full data                                       |
+| 453 filing numbers; 4,000 sample businesses (2,000 of each dataset)                                             | `db/sample/README.md`, counted on the download of 2026-11-14                                                    |
+| 3,304 sample pairs: 3,086; 127; 91                                                                              | `npm run reset`, then the same `group by` on `duplicate_pair`, 2026-11-17                                       |
+| 35 people; 28 suggestions; 14 claims; 38 hours; 17 services; 17 lists; 119 leads; 116 notes; 10 keys; 500 calls | `npm run reset`, then `count(*)` on each table and `group by status`, 2026-11-17                                |
 
 ## Decide
 
