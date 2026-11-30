@@ -2,7 +2,7 @@
 // the "test queries with sample outcomes" part of the report.
 // npm test runs this (tsx src/queries.ts --write), so a broken or stale query can never merge.
 //
-// A query is one file, such as 01_opened_in_2026.sql. Its first line is the question,
+// A query is one file, such as 01_open_by_industry_group.sql. Its first line is the question,
 // as a comment. The rest is one SQL statement.
 
 import { existsSync } from 'node:fs';

@@ -38,7 +38,7 @@ export async function migrate(db: Db, dir = MIGRATIONS, prefix = ''): Promise<st
   const fileByNumber = new Map<string, string>();
   for (const file of files) {
     const number = FILE_NAME.exec(file)?.[1];
-    if (!number) throw new Error(`${prefix}${file}: name it like 002_businesses.sql`);
+    if (!number) throw new Error(`${prefix}${file}: name it like 008_name.sql`);
     const other = fileByNumber.get(number);
     if (other) {
       throw new Error(

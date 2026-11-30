@@ -1,4 +1,4 @@
-/* The ref.lookit.space look: near-black, amber, TempleOS's 8x8 font at 16px and 32px. Loaded after pico.css and style.css.
+/* The ref.lookit.space look: near-black, amber, TempleOS's 8x8 font at 16px and 32px. Loaded after pico.css. The screen classes are .error and .actions; .numbers and .tiles belong only to the chart and Numbers code.
    Pico is restyled through its own variables; the rest is a few rules. One colour per kind of thing, always beside its word:
    open --note, closed --warn, new --key, numbers --accent, links --link. */
 @font-face {
@@ -21,6 +21,18 @@
   --bronze: #d08a4a;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   --temple: Temple8, var(--mono);
+}
+
+/* A message that says what was refused, and why. */
+.error {
+  color: var(--pico-del-color);
+  font-weight: 600;
+}
+
+/* Pico keeps the menu on one line. Let it wrap on a narrow screen. */
+nav,
+nav ul {
+  flex-wrap: wrap;
 }
 
 :root[data-theme='dark'] {
