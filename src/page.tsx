@@ -21,7 +21,6 @@ export function Page({ title, children }: { title: string; children?: Child }) {
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{title} · Biz-Radar</title>
           <link rel="stylesheet" href="/pico.css" />
-          <link rel="stylesheet" href="/style.css" />
           <link rel="stylesheet" href="/theme.css" />
         </head>
         <body>

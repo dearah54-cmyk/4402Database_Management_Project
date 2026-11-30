@@ -16,8 +16,7 @@
 // it never admits that the row exists.
 
 import { Hono, type Context } from 'hono';
-import type { Role } from '../account.tsx';
-import { only } from '../account.tsx';
+import { only, type Role } from '../account.tsx';
 import { asUser, brokenConstraint, type AppEnv, type Queryable } from '../db.ts';
 import { Page } from '../page.tsx';
 
