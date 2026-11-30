@@ -13,22 +13,12 @@ Each file has **Decide** items. Settle them with the group, then [hand in your c
 
 ## New to git?
 
-Two ways to hand in a change without typing git commands:
+Two ways to hand in a change without git commands:
 
 - **Ask your coding agent to hand it in.** [AGENTS.md](AGENTS.md) tells it how. It gives you a link; you write the description.
 - **In the browser**, for Markdown and CSV files: open the file on GitHub and click the pencil (**Edit file**). Make your change, click **Commit changes...**, pick the option to create a new branch, click **Propose changes**, then **Create pull request**.
 
 ## With git
-
-```mermaid
-flowchart LR
-  A["New branch<br/>from main"] --> B["Draft pull request"]
-  B --> C["Bring main in,<br/>npm test, push"]
-  C --> D{"CI green and<br/>1 approval?"}
-  D -->|not yet| B
-  D -->|yes| E["Squash and merge"]
-  E --> A
-```
 
 1. `git switch main`, `git pull`, then `git switch -c lane2-business`
 2. Commit your first change (`git add .`, then `git commit -m "Add the business table"`). Then `git push -u origin HEAD` and open a **draft** pull request, so the group sees your progress.
@@ -50,11 +40,11 @@ Stuck for more than a day? Say so in the group chat.
 
 ## Change the schema
 
-- Add `db/migrations/008_name.sql` with the next free number (`001` to `007` are taken). It applies when `npm run dev` starts; if it is already running, press Enter in its window.
+- Add `db/migrations/009_name.sql` with the next free number (`001` to `008` are taken). It applies when `npm run dev` starts; if it is already running, press Enter in its window.
 - Edited your own migration before it merged? Run `npm run reset`.
 - Same number as a teammate's? Whoever merges second renumbers theirs and runs `npm run reset`.
 - Put the rules in the database: `not null`, `unique`, `check`, foreign keys. Screens show its reason for refusing a row.
-- Explain a column with `comment on column`. The [database diagram](docs/schema.md) shows it.
+- Explain a column with `comment on column`. [docs/schema.md](docs/schema.md) lists it.
 - Migrations hold the schema and short fixed lists. Sample rows go in `db/sample/`, numbered like migrations: a new database loads them, and tests don't. After you add, change or pull one, run `npm run reset`. Imported rows load from scripts: `npm run import` brings the full parish data.
 - Need an extension such as `citext`? Add it to the `extensions` list in `src/db.ts` too.
 
@@ -85,7 +75,7 @@ The front page, `/numbers`, draws every file in `db/metrics/`.
   create policy lead_owner on lead using (account_id = current_setting('app.user_id')::integer);
   ```
 
-  Then read and change its rows only inside `asUser(c.var.db, c.var.user!.id, async (tx) => …)`, using `tx`. The `!` tells TypeScript that `only()` already made sure someone is signed in. The plain `db.query` runs as the database owner and sees every row.
+  Then read and change its rows only inside `asUser(c.var.db, c.var.user!.id, async (tx) => …)`, using `tx`. The `!` tells TypeScript that `only()` already checked someone is signed in. The plain `db.query` runs as the database owner and sees every row.
 
   A view over a private table must be made with `create view … with (security_invoker = true) as …`, or it shows every row to everyone.
 
@@ -95,7 +85,11 @@ The front page, `/numbers`, draws every file in `db/metrics/`.
 
 1. Copy `src/screens/sources.tsx` to a new file, such as `businesses.tsx`. Nothing else to edit: its address is its file name (`/businesses`) and its `title` is its menu link. `export const roles: Role[] = ['seller']` shows that link only to sellers.
 2. Copy `test/sources.test.ts` to test it.
-3. Write plain HTML: Pico (`public/pico.classless.css`) styles it, and `public/theme.css` gives it the site's dark look. The only classes in a screen are `error`, for a form's error line, and `actions` (`numbers` and `tiles` belong only to the chart and Numbers code). A lone button sits in its own `<p>`, because Pico does not space buttons. Buttons that belong side by side, such as Approve and Reject, sit in one `<div class="actions">`, each button's form directly in it. A lone checkbox sits in a `<fieldset>`.
+3. Write plain HTML. Pico (`public/pico.classless.css`) styles it and `public/theme.css` gives it the site's dark look.
+   - The only classes in a screen are `error`, for a form's error line, and `actions`. `numbers` and `tiles` belong only to the chart and Numbers code.
+   - A lone button sits in its own `<p>`, because Pico does not space buttons.
+   - Buttons that belong side by side, such as Approve and Reject, sit in one `<div class="actions">`, each button's form directly in it.
+   - A lone checkbox sits in a `<fieldset>`.
 
 `sources.tsx` also shows the search box and pages for a long list. Every file in `src/screens/` is a screen, so code that two screens share goes in `src/`, like `src/list.tsx`.
 
@@ -130,4 +124,4 @@ VS Code formats each file when you save. Install the Prettier extension it sugge
 
 ## AI tools
 
-Welcome, with three rules: you can explain every line, you read the whole diff, and you write the pull request description yourself. [AGENTS.md](AGENTS.md) gives coding agents the rules they break most.
+Three rules: you can explain every line, you read the whole diff, and you write the pull request description yourself. [AGENTS.md](AGENTS.md) gives coding agents the rules they break most.

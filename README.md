@@ -21,7 +21,7 @@ Then open http://127.0.0.1:3000, which shows the Numbers. Sign in as any sample 
 | Command                    | What it does                                                                                   |
 | -------------------------- | ---------------------------------------------------------------------------------------------- |
 | `npm run dev`              | Installs, updates the database, serves the site, restarts when you save a file in `src/`       |
-| `npm test`                 | Formats your files, redraws the database diagram, checks types, runs every test                |
+| `npm test`                 | Formats your files, rewrites `docs/schema.md`, checks types, runs every test                   |
 | `npm run reset`            | Wipes your local database and builds it again                                                  |
 | `npm run import`           | Loads the full parish data, about 95,000 businesses. Needs the internet, takes about 2 minutes |
 | `npm run cli -- <command>` | The command line. `search cafe --zip 708` finds businesses; with no command it prints help     |
@@ -57,19 +57,7 @@ psql -d bizradar -f db/queries/05_api_calls_per_developer.sql
 
 ## How it fits together
 
-```mermaid
-flowchart LR
-  B[Browser] --> S["Screens<br/>src/screens/"]
-  X["Other programs<br/>key in a header"] --> A["API<br/>src/screens/api.tsx"]
-  C["Command line<br/>src/cli.ts"] --> Q
-  S --> Q["query()<br/>src/db.ts"]
-  A --> Q
-  O["Parish open data<br/>data.brla.gov"] -->|npm run import| C
-  Q --> P[("PGlite: PostgreSQL inside Node<br/>data/pglite")]
-  Q -.->|if DATABASE_URL is set| G[("PostgreSQL 18 server")]
-  M["Migrations<br/>db/migrations/"] -->|applied when the app starts| P
-  D["Sample rows<br/>db/sample/ and src/generate.ts"] -->|loaded into a new database| P
-```
+The website, the command line and the API all read and write through `query()` in `src/db.ts`. It talks to PGlite (PostgreSQL running inside Node, stored in `data/pglite`), or to a PostgreSQL 18 server when `DATABASE_URL` is set.
 
 ```text
 db/migrations/   the schema: one numbered SQL file per change
@@ -78,13 +66,13 @@ db/biz-radar.sql the whole sample database in one file, made by npm run dump
 db/queries/      the test queries: one SQL file each, run by npm test
 db/metrics/      the numbers on the front page: one SQL file each, drawn by src/chart.tsx
 public/          the stylesheets and the font
-docs/schema.md   the database diagram, drawn by npm test
+docs/schema.md   the relational schema: every table with its keys, written by npm test
 docs/queries.md  the test queries and their results, written by npm test
 src/screens/     one file per screen; src/screens.ts finds each file and mounts it
   numbers.tsx      the front page: / goes here
-  api.tsx          the JSON API at /api, for other programs
+  api.tsx          the JSON API at /api, for other programs (key in the Authorization header)
   api-keys.tsx     where a developer makes and revokes keys
-  curator.tsx      the curator's desk: approve, edit, close, merge, duplicates
+  curator.tsx      the curator's desk: approve, edit, close, merge, duplicates, unusual dates
   suggest.tsx      a contributor's new businesses and fixes
   my-business.tsx  an owner's claim, hours and services
   lead-lists.tsx   a seller's private lists, leads and notes
@@ -109,7 +97,7 @@ src/page.tsx     the frame around every screen: title, menu, search box
 src/list.tsx     the search box and the pages of a long list
 src/migrate.ts   applies db/migrations/ and loads db/sample/
 src/reset.ts     npm run reset
-src/schema.ts    draws docs/schema.md
+src/schema.ts    writes docs/schema.md
 src/queries.ts   npm run queries; also writes docs/queries.md
 src/dump.ts      npm run dump
 src/participation.ts  npm run report

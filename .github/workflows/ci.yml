@@ -24,7 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run reset
       - run: npm test
-      # npm test formats every file and redraws docs/schema.md and docs/queries.md. If that changed
+      # npm test formats every file and rewrites docs/schema.md and docs/queries.md. If that changed
       # anything, run npm test on your computer and commit what it changed.
       - name: Files are formatted and docs/schema.md and docs/queries.md are up to date
         if: runner.os == 'Linux'
