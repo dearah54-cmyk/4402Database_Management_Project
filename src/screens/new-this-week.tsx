@@ -1,5 +1,9 @@
-TypeScript
-// New this week: open businesses opened in the last 7 days, with "Save as a lead" for sellers.
+// New this week: open businesses opened in the last 7 days. Anyone may read it.
+//
+//   GET /new-this-week   the list, newest first. A seller also gets "Save as a lead" on each row,
+//                        which posts to /lead-lists/leads as the business page's button does.
+//
+// An opening date in the future is left out: the curator's Unusual dates page lists those.
 
 import { Hono } from 'hono';
 import { asUser, type AppEnv } from '../db.ts';
@@ -35,9 +39,9 @@ newThisWeek.get('/', async (c) => {
      from business b
      left join industry i on i.id = b.industry_id
      where b.status = 'open'
+       and b.in_parish
        and b.merged_into_id is null
-       and b.opened_on is not null
-       and b.opened_on >= current_date - interval '7 days'
+       and b.opened_on between current_date - 7 and current_date
      order by b.opened_on desc, b.name
      limit $1 offset $2`,
     [size + 1, offset],

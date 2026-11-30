@@ -77,6 +77,9 @@ src/screens/     one file per screen; src/screens.ts finds each file and mounts 
   my-business.tsx  an owner's claim, hours and services
   lead-lists.tsx   a seller's private lists, leads and notes
   businesses.tsx   the public search and each business's page
+  industries.tsx   open businesses by industry
+  zips.tsx         open businesses by ZIP code
+  new-this-week.tsx  open businesses that opened in the last 7 days
   sign-in.tsx      pick a sample person to sign in as
   sources.tsx      where the data comes from; the worked example to copy for a new screen
 src/account.tsx  who is signed in, and only('seller') to guard a screen
