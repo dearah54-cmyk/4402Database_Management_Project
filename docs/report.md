@@ -66,7 +66,7 @@ The two datasets overlap, and they spell one business in different ways. Registr
 
 ### Generated records
 
-The parish data has no people, suggestions, claims, hours, leads or API calls, so `src/generate.ts` makes them up. The same seed always makes the same rows, so everyone sees the same site. A new database has 35 people, seven for each role, with invented names and `example.com` addresses. They have 28 suggestions (6 approved, 11 pending, 11 rejected), 14 claims (7 approved, 5 pending, 2 rejected), 38 opening hours and 17 services. The seven sellers have 17 lead lists, 119 leads and 116 notes. The 10 API keys (one revoked) made 500 calls: 444 worked, 20 sent a bad request, 28 asked for something missing and 8 failed on our side.
+Because the public parish datasets only contain business registrations and locations, `src/generate.ts` populates the application with realistic user activity—including accounts, suggestions, claims, hours, services, lead lists, notes, and API traffic. Using a fixed random seed ensures every database reset produces identical records across all environments. A freshly seeded database creates 35 sample users (seven per role) using `example.com` email addresses, along with 28 business suggestions (6 approved, 11 pending, 11 rejected), 14 ownership claims (7 approved, 5 pending, 2 rejected), 38 business-hour entries, and 17 services. Across the seven seller accounts, the generator builds 17 lead lists containing 119 leads and 116 private notes. Finally, it provisions 10 API keys (including one revoked key) and logs 500 API requests: 444 successful responses, 20 bad requests, 28 not-found responses, and 8 server errors.
 
 ### Where the numbers come from
 
