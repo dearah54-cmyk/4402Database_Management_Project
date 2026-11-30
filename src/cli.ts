@@ -2,7 +2,7 @@
 //
 //   import    loads every business from the parish's open data API
 //   search    finds businesses, with the same filters and the same answers as the website
-//   queries   runs the test queries in db/queries and prints the answers
+//   queries   runs the test queries in db/queries on your own database and prints the answers
 //
 // It works on the database in DATABASE_URL, or data/pglite when that is not set.
 // Stop npm run dev first: PGlite lets only one program open its files.
@@ -28,7 +28,7 @@ Commands:
       --miles 2                 How close, from 1 to 25 miles. The default is 1.
       --outside                 Include businesses outside the parish.
       --page 2                  Show page 2. Each page has ${PAGE_SIZE} rows.
-  queries                     Run the test queries in db/queries and print the answers.
+  queries                     Run the test queries in db/queries on your own database and print the answers.
 `;
 
 /** A mistake in what was typed. The command line prints its message, then the usage text. */

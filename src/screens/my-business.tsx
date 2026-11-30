@@ -14,8 +14,7 @@
 // database and filters claims by the signed-in owner's id.
 
 import { Hono, type Context } from 'hono';
-import type { Role } from '../account.tsx';
-import { only } from '../account.tsx';
+import { only, type Role } from '../account.tsx';
 import { brokenConstraint, type AppEnv } from '../db.ts';
 import { Page } from '../page.tsx';
 

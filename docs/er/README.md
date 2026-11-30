@@ -1,6 +1,6 @@
 # E-R diagram
 
-The design the tables were built from. All three parts are built, in migrations `002` to `008`. [`docs/schema.md`](../schema.md) shows the exact tables, and `npm test` redraws it from the migrations.
+The design the tables were built from. All three parts are built, in migrations `001` to `007`. [`docs/schema.md`](../schema.md) shows the exact tables, and `npm test` redraws it from the migrations.
 
 ```mermaid
 flowchart LR
@@ -235,10 +235,10 @@ Decide:
 
 ## Built
 
-| Part                 | Migrations         | Tables                                                                                                |
-| -------------------- | ------------------ | ----------------------------------------------------------------------------------------------------- |
-| 1 Public directory   | 001, 003, 004, 007 | source, industry, business, status_change, business_hours, service, suggestion, claim, duplicate_pair |
-| 2 Private lead lists | 002, 005           | account, workspace, lead_list, lead, note                                                             |
-| 3 API                | 006                | api_key, api_request                                                                                  |
+| Part                      | Migrations         | Tables                                                                                                |
+| ------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------- |
+| 1 Public directory        | 001, 003, 004, 007 | source, industry, business, status_change, business_hours, service, suggestion, claim, duplicate_pair |
+| 2 Private lead workspaces | 002, 005           | account, workspace, lead_list, lead, note                                                             |
+| 3 API                     | 006                | api_key, api_request                                                                                  |
 
 The five test queries are in `db/queries/` and the generated rows come from `src/generate.ts`.
