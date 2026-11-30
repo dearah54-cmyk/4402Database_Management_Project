@@ -71,6 +71,12 @@ test('the table counts commits, co-authors and lines, and leaves out generated f
   );
 });
 
+test("db/biz-radar.sql lines are not counted as anyone's work", async () => {
+  await mkdir(join(repo, 'db'));
+  await commit('Dee Fox', 'dee@example.com', 'Dump the database', { 'db/biz-radar.sql': 50 });
+  assert.match(participation(repo), /\| Dee Fox \| 1 \| 0 \| 0 \| 0 \|\n/);
+});
+
 test('outside a git repo it says what to do', async () => {
   const plain = await mkdtemp(join(tmpdir(), 'not-a-repo-'));
   // The ceiling stops git looking for a repo above the temporary folder.

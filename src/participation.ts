@@ -10,7 +10,7 @@ import { markdownText } from './queries.ts';
 const ROOT = join(import.meta.dirname, '..');
 // Files nobody wrote by hand, so their lines say nothing about who did the work.
 const GENERATED =
-  /^package-lock\.json$|\.csv$|^docs\/(schema|queries|participation)\.md$|^public\/pico\./i;
+  /^package-lock\.json$|\.csv$|^docs\/(schema|queries|participation)\.md$|^public\/pico\.|^db\/biz-radar\.sql$/i;
 // The separators are bytes that never appear in a name or a subject. The git format spells them %x1e, %x1f and %x1d.
 const RECORD = '\x1e';
 const FIELD = '\x1f';

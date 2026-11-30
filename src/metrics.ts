@@ -60,7 +60,7 @@ export function parseMetric(
   return { file, title, chart: chart as ChartType, notes, sql };
 }
 
-// ponytail: the cache lives in this one process, per database object. If the page gets slow, have
+// Known limit: the cache lives in this one process, per database object. If the page gets slow, have
 // the import refresh a materialized view for the slow metric instead.
 // An entry holds the file's text, so an edited file runs again and each path keeps only its newest entry.
 const cache = new WeakMap<Queryable, Map<string, { at: number; text: string; metric: Metric }>>();

@@ -128,5 +128,5 @@ test('Pico is served, and every page links it before our own stylesheet', async 
   assert.match(css.headers.get('content-type') ?? '', /^text\/css/);
   const page = await (await app.request('/sources')).text();
   const pico = page.indexOf('href="/pico.css"');
-  assert.ok(pico > -1 && pico < page.indexOf('href="/style.css"'));
+  assert.ok(pico > -1 && pico < page.indexOf('href="/theme.css"'));
 });
