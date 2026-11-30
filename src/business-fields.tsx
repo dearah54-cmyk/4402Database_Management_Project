@@ -50,6 +50,7 @@ export type Current = Fields & {
   closed_on: string | null;
   merged_into_id: number | null;
 };
+
 /**
  * The businesses with these ids, by id. A business that does not exist is not in the answer.
  * A merged business is in it too: callers decide what that means.

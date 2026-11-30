@@ -573,6 +573,7 @@ test('unusual dates lists suspicious dates and excludes valid or merged business
   assert.doesNotMatch(html, /VALID DATES|MISSING DATES|MERGED BUSINESS/);
   assert.match(await (await get('/curator')).text(), /href="\/curator\/odd-dates"/);
 });
+
 test('curator can correct unusual dates', async () => {
   const shop = await add('DATE CORRECTION SHOP', {
     opened_on: '9999-12-31',

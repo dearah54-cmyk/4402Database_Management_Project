@@ -232,7 +232,9 @@ const FIELDS = ['source_id', 'industry_id', ...Object.keys(COLUMNS)];
 const TYPES: Record<string, string> = { source_id: 'integer', industry_id: 'integer', ...COLUMNS };
 
 // A curator who edited a business (edited_at is set) owns its name, legal name, address, phone,
-// website, industry and home-based flag (the fields the curator screens edit), so a re-import leaves those alone. A registration's status and dates still follow the parish data.
+// website, industry, home-based flag and opening date (the fields the curator screens edit), so
+// a re-import leaves those alone. A registration's status and closing date still follow the
+// parish data: only a closed business may have a closing date, so the two cannot be kept apart.
 // merged_into_id is a curator's too, so an import never writes it.
 const CURATOR_OWNS = new Set([
   'name',
@@ -248,6 +250,7 @@ const CURATOR_OWNS = new Set([
   'phone',
   'website',
   'industry_id',
+  'opened_on',
 ]);
 const update = (fields: string[]) =>
   fields

@@ -7,9 +7,11 @@
 //   POST /curator/claims/:id/reject
 //   GET  /curator/businesses/:id           edit a business, close or reopen it, or merge it
 //   POST /curator/businesses/:id           save the edit
+//   POST /curator/businesses/:id/dates     correct the opening or closing date
 //   POST /curator/businesses/:id/close     close it on a date, and record the change
 //   POST /curator/businesses/:id/reopen
 //   POST /curator/businesses/:id/merge     merge it into another business (field: into)
+//   GET  /curator/odd-dates                businesses with a date in the future, or closed before they opened
 //   GET  /curator/duplicates               pairs that look like one business, with Keep left / Keep right
 //
 // Nothing is deleted. A business is closed or merged, and a suggestion or claim is rejected.
@@ -109,6 +111,18 @@ async function lockBusiness(tx: Queryable, businessId: number) {
 
 /** Today in the server's own time zone, as 2026-12-01. */
 const today = () => new Date().toLocaleDateString('en-CA');
+
+// A date such as 2026-02-30 looks right but is not a day: a round trip through Date shows it.
+// Date.parse gives NaN for a month such as 13, and year 0000 is a date PostgreSQL refuses.
+function isDay(date: string): boolean {
+  const time = Date.parse(`${date}T00:00:00Z`);
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    date >= '0001-01-01' &&
+    !Number.isNaN(time) &&
+    new Date(time).toISOString().slice(0, 10) === date
+  );
+}
 
 // ---- The desk ----
 
@@ -352,6 +366,7 @@ curator.post(id, async (c) => {
     return `/businesses/${businessId}`;
   });
 });
+
 curator.post(`${id}/dates`, async (c) => {
   const businessId = Number(c.req.param('id'));
   const form = await c.req.parseBody();
@@ -361,19 +376,10 @@ curator.post(`${id}/dates`, async (c) => {
   return change(c, async (tx) => {
     const business = await lockBusiness(tx, businessId);
 
-    // Check that the dates are real and not in the future
     for (const date of [opened, closed]) {
       if (!date) continue;
-      const time = Date.parse(`${date}T00:00:00Z`);
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-        date < '0001-01-01' ||
-        Number.isNaN(time) ||
-        new Date(time).toISOString().slice(0, 10) !== date ||
-        date > today()
-      ) {
+      if (!isDay(date) || date > today())
         throw new Stop('Enter a valid date no later than today.', 422);
-      }
     }
 
     if (opened && closed && closed < opened)
@@ -398,15 +404,7 @@ curator.post(`${id}/close`, async (c) => {
   const businessId = Number(c.req.param('id'));
   const date = String((await c.req.parseBody()).closed_on ?? '').trim();
   return change(c, async (tx) => {
-    // A date such as 2026-02-30 looks right but is not a day: a round trip through Date shows it.
-    // Date.parse gives NaN for a month such as 13, and year 0000 is a date PostgreSQL refuses.
-    const time = Date.parse(`${date}T00:00:00Z`);
-    const valid =
-      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-      date >= '0001-01-01' &&
-      !Number.isNaN(time) &&
-      new Date(time).toISOString().slice(0, 10) === date;
-    if (!valid) throw new Stop('Enter the closing date as year-month-day.', 422);
+    if (!isDay(date)) throw new Stop('Enter the closing date as year-month-day.', 422);
     if (date > today()) throw new Stop('Enter a closing date no later than today.', 422);
     const business = await lockBusiness(tx, businessId);
     if (business.status === 'closed') throw new Stop('That business is already closed.', 409);
@@ -494,6 +492,7 @@ function EditPage({
           <button>Save</button>
         </p>
       </form>
+
       <h2>Correct dates</h2>
       <form method="post" action={`/curator/businesses/${business.id}/dates`}>
         <label>
@@ -510,6 +509,7 @@ function EditPage({
           <button>Save dates</button>
         </p>
       </form>
+
       <h2>{business.status === 'open' ? 'Close' : 'Reopen'}</h2>
       {business.status === 'open' ? (
         <form method="post" action={`/curator/businesses/${business.id}/close`}>
@@ -546,6 +546,7 @@ function EditPage({
     </Page>
   );
 }
+
 // ---- Unusual dates ----
 
 type DateIssue = {
