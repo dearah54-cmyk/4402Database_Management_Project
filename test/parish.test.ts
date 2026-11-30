@@ -517,6 +517,26 @@ test('what a curator changed survives a re-import, except the status', async () 
   await h.close();
 });
 
+test('a re-import keeps an opening date a curator corrected, but not one nobody edited', async () => {
+  const h = await freshDb();
+  const rows = [registration({ taccount: '00000010' }), registration({ taccount: '00000011' })];
+  await importParish(h, rows, []);
+  await h.exec(
+    `update business set opened_on = '2016-04-05', edited_at = now() where account_number = '00000010'`,
+  );
+  await h.exec(`update business set opened_on = '2016-04-05' where account_number = '00000011'`);
+  await importParish(h, rows, []);
+  const got = await h.query<{ account_number: string; opened_on: string }>(
+    `select account_number, opened_on from business
+     where account_number in ('00000010', '00000011') order by account_number`,
+  );
+  assert.deepEqual(
+    got.map((r) => r.opened_on),
+    ['2016-04-05', '2015-03-02'],
+  );
+  await h.close();
+});
+
 test('more rows than one batch load fully, and a key that repeats keeps its last row', async () => {
   const h = await freshDb();
   // Each row has its own address and ZIP, so no pair of them looks like a duplicate.

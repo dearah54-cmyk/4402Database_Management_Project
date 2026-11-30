@@ -46,6 +46,7 @@ export const labels: Record<Field, string> = {
 export type Current = Fields & {
   id: number;
   status: string;
+  opened_on: string | null;
   closed_on: string | null;
   merged_into_id: number | null;
 };
@@ -57,7 +58,7 @@ export type Current = Fields & {
 export async function loadBusinesses(db: Queryable, ids: number[]): Promise<Map<number, Current>> {
   const rows = await db.query<Current>(
     `select b.id, b.name, b.legal_name, b.street, b.city, b.zip, b.phone, b.website,
-            i.naics_code as industry, b.home_based, b.status, b.closed_on, b.merged_into_id
+            i.naics_code as industry, b.home_based, b.status, b.opened_on, b.closed_on, b.merged_into_id
      from business b
      left join industry i on i.id = b.industry_id
      where b.id = any($1)`,
