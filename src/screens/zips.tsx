@@ -1,5 +1,9 @@
-TypeScript
-// ZIPs: browse open businesses by ZIP code.
+// ZIPs: browse open businesses by ZIP code. Anyone may read it.
+//
+//   GET /zips        every ZIP code with its count of open businesses, most businesses first
+//   GET /zips/:zip   the open businesses in one ZIP code
+//
+// Like the Businesses search, it counts only businesses in the parish that are not merged duplicates.
 
 import { Hono } from 'hono';
 import { type AppEnv } from '../db.ts';
@@ -30,6 +34,7 @@ zips.get('/', async (c) => {
     `select zip, count(*)::int as business_count
      from business
      where status = 'open'
+       and in_parish
        and merged_into_id is null
        and zip is not null
        and zip <> ''
@@ -45,7 +50,7 @@ zips.get('/', async (c) => {
 
   return c.html(
     <Page title="ZIP codes">
-      <p>Browse open businesses by five-digit ZIP code.</p>
+      <p>Browse open businesses in the parish by ZIP code.</p>
       <SearchBox q={q} />
       <table>
         <thead>
@@ -71,7 +76,8 @@ zips.get('/', async (c) => {
 });
 
 zips.get('/:zip', async (c) => {
-  const zip = c.req.param('zip').trim();
+  // PostgreSQL refuses a NUL character in text, so drop it, as paging() does for the search text.
+  const zip = c.req.param('zip').replaceAll('\0', '').trim();
   const { q, page, size, offset } = paging(c);
 
   const found = await c.var.db.query<BusinessRow>(
@@ -80,6 +86,7 @@ zips.get('/:zip', async (c) => {
      left join industry i on i.id = b.industry_id
      where b.zip = $1
        and b.status = 'open'
+       and b.in_parish
        and b.merged_into_id is null
        and b.name ilike '%' || $2 || '%'
      order by b.name

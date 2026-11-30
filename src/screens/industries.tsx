@@ -1,4 +1,9 @@
-// Industries: browse open businesses by NAICS industry.
+// Industries: browse open businesses by NAICS industry. Anyone may read it.
+//
+//   GET /industries       every industry with its count of open businesses, most businesses first
+//   GET /industries/:id   the open businesses in one industry
+//
+// Like the Businesses search, it counts only businesses in the parish that are not merged duplicates.
 
 import { Hono } from 'hono';
 import { type AppEnv } from '../db.ts';
@@ -40,6 +45,7 @@ industries.get('/', async (c) => {
      from industry i
      join business b on b.industry_id = i.id
      where b.status = 'open'
+       and b.in_parish
        and b.merged_into_id is null
        and (
          coalesce(i.name, '') ilike '%' || $1 || '%'
@@ -100,6 +106,7 @@ industries.get('/:id{[0-9]{1,9}}', async (c) => {
      from business
      where industry_id = $1
        and status = 'open'
+       and in_parish
        and merged_into_id is null
        and name ilike '%' || $2 || '%'
      order by name
@@ -138,7 +145,9 @@ industries.get('/:id{[0-9]{1,9}}', async (c) => {
                   <a href={`/businesses/${biz.id}`}>{biz.name}</a>
                 </td>
                 <td>{[biz.street, biz.city].filter(Boolean).join(', ')}</td>
-                <td>{biz.zip ? <a href={`/zips/${encodeURIComponent(biz.zip)}`}>{biz.zip}</a> : ''}</td>
+                <td>
+                  {biz.zip ? <a href={`/zips/${encodeURIComponent(biz.zip)}`}>{biz.zip}</a> : ''}
+                </td>
               </tr>
             ))}
           </tbody>
