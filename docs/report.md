@@ -2,31 +2,12 @@
 
 Every section of the report, who writes it, where it comes from now, and first drafts of section 1 and the three Data parts.
 
-```mermaid
-flowchart LR
-  readme["Lane 1<br/>README.md"] --> r0["README setup"]
-  er["Lane 2<br/>docs/er/"] --> r2["2 E-R diagram"]
-  mig["Lane 2<br/>db/migrations/"] -->|npm test draws| sch["docs/schema.md"] --> r3["3 Relational schema"]
-  q["Lane 2<br/>db/queries/"] -->|npm test runs| qd["docs/queries.md"] --> r4["4 Test queries with sample outcomes"]
-  scr["Lanes 4, 5<br/>docs/screens.md<br/>and screenshots"] --> r5["5 Interfaces"]
-  imp["Lane 3<br/>npm run import<br/>and db/sample/"] --> d1["Data: real records"]
-  dup["Lane 3<br/>duplicate_pair<br/>and /curator/duplicates"] --> d2["Data: quality checks"]
-  gen["Lane 2<br/>src/generate.ts"] --> d3["Data: generated records"]
-  me["Lane 5, by hand"] --> r1["1 Description"]
-  git["git history"] -->|npm run report writes| pd["docs/participation.md"] --> r6["6 Participation"]
-  me -->|a sentence per person| r6
-  classDef made fill:#e6f4ea,stroke:#2e7d32,color:#1b1b1b
-  class sch,r3,qd,r4,pd,r6 made
-```
-
-Green: made by a command, not written by hand.
-
 | #   | Section                           | Owner      | Comes from                                                                              | Status                                             |
 | --- | --------------------------------- | ---------- | --------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | -   | README setup                      | Lane 1     | `README.md`                                                                             | Written; the clean-machine check is left           |
 | 1   | Description                       | Lane 5     | This file                                                                               | Written below                                      |
 | 2   | E-R diagram                       | Lane 2     | `docs/er/README.md`                                                                     | Built: its three diagrams match the 16 tables      |
-| 3   | Relational schema                 | Lane 2     | `docs/schema.md`, drawn by `npm test`                                                   | Made by a command                                  |
+| 3   | Relational schema                 | Lane 2     | `docs/schema.md`, written by `npm test`                                                 | Made by a command                                  |
 | 4   | Test queries with sample outcomes | Lane 2     | `db/queries/`, written to `docs/queries.md` by `npm test`                               | Made by a command: 5 queries                       |
 | 5   | Interfaces                        | Lanes 4, 5 | `docs/screens.md`, screenshots in `docs/screenshots/`                                   | Screens built, described and screenshotted         |
 | 6   | Participation                     | Lane 5     | `docs/participation.md`, written by `npm run report`; lane 5 adds a sentence per person | The command works; run it last, with the sentences |
@@ -36,11 +17,16 @@ Green: made by a command, not written by hand.
 
 ## 1 Description
 
-East Baton Rouge Parish publishes its business records as open data, but only as raw tables. You can download them, but you can't easily ask them a question. Which businesses are near me? What opened in my ZIP code this year? How many restaurants are still open after five years? Biz-Radar loads those records into a PostgreSQL database and puts a website, a command line and an API on top of it.
+East Baton Rouge Parish publishes its business records as open data, but only as raw tables. You can download them, but you can't easily ask them a question. Which businesses are near me? What opened in my ZIP code this year? How many restaurants are still open after five years? Biz-Radar loads the records into a PostgreSQL database with a website, a command line and an API on top.
 
-The parish publishes two datasets. On 2026-11-17, Registrations had 80,891 business accounts (37,361 open, 43,530 closed), and Business had 14,178 businesses with an address. Both change daily, so `npm run import` can load them again at any time. A curator's edits survive a re-import.
+The parish publishes two datasets. On 2026-11-17:
 
-The front page, Numbers, shows what the data says. It has openings and closures each year, how many businesses survive N years, the busiest industries and ZIP codes, a map, and what the data is missing. Each chart is one SQL file in `db/metrics/`.
+- Registrations had 80,891 business accounts (37,361 open, 43,530 closed).
+- Business had 14,178 businesses with an address.
+
+Both change daily, so `npm run import` can load them again at any time. A curator's edits survive a re-import.
+
+The front page, Numbers, has openings and closures each year, how many businesses survive N years, the busiest industries and ZIP codes, a map, and what the data is missing. Each chart is one SQL file in `db/metrics/`.
 
 Five kinds of users sign in, and each has its own screen:
 
@@ -54,15 +40,34 @@ Anyone who isn't signed in can still read Numbers, search the directory and open
 
 ## Data (drafts)
 
-Short paragraphs for lane 3 and lane 2 to rewrite. The table at the end says where each number came from.
+For lane 3 and lane 2 to rewrite. The table at the end says where each number came from.
 
 ### Real records
 
-We load the parish's two open datasets from Open Data BR: Registrations (one row per business account) and Business (one row per address). `npm run import` downloads both and loaded 95,069 businesses on 2026-11-17: 80,891 from Registrations and 14,178 from Business, in 659 industries. 67,122 are in the parish (31,963 open, 35,159 closed). 27,947 are outside it (19,576 open, 8,371 closed), and they are kept and flagged. The import also wrote 124,421 status changes: 80,891 openings and 43,530 closings. A new database loads a smaller sample instead: 2,000 rows of each dataset, 4,000 businesses.
+The parish's two open datasets come from Open Data BR: Registrations (one row per business account) and Business (one row per address). `npm run import` downloads both.
+
+On 2026-11-17 it loaded:
+
+- 95,069 businesses: 80,891 from Registrations and 14,178 from Business, in 659 industries.
+- 67,122 in the parish (31,963 open, 35,159 closed).
+- 27,947 outside it (19,576 open, 8,371 closed), kept and flagged.
+- 124,421 status changes: 80,891 openings and 43,530 closings.
+
+A new database loads a smaller sample instead: 2,000 rows of each dataset, 4,000 businesses.
 
 ### Quality checks
 
-The two datasets overlap, and they spell one business in different ways. Registrations holds the parish address id in a column named `tfilingstatus`, and 453 of its values are filing numbers, not address ids. An address id is a building, so it can hold many businesses. We look for pairs that may be one business listed twice, for three reasons: the same address id, the same phone, or a similar name in the same ZIP code. The full data has 152,769 pairs: 138,715 by address id, 127 by phone and 13,927 by name. The 4,000-row sample has 3,304: 3,086, 127 and 91. A pair that matches for more than one reason is listed once. Finding the pairs takes about 42 seconds on the full data, so the import saves them in `duplicate_pair`. After that, the curator's page shows the 50 best pairs in 4 milliseconds. A curator keeps one side of a pair, and the other is merged into it and leaves the search.
+The two datasets overlap, and they spell one business in different ways.
+
+- Registrations holds the parish address id in `tfilingstatus`. 453 of its values are filing numbers, not address ids.
+- An address id is a building, so it can hold many businesses.
+
+We look for pairs that may be one business listed twice. A pair matches for one of three reasons: the same address id, the same phone, or a similar name in the same ZIP code. A pair that matches for more than one reason is listed once.
+
+- Full data: 152,769 pairs: 138,715 by address id, 127 by phone and 13,927 by name.
+- 4,000-row sample: 3,304 pairs: 3,086, 127 and 91.
+
+Finding the pairs takes about 42 seconds on the full data, so the import saves them in `duplicate_pair`. After that, the curator's page shows the 50 best pairs in 4 milliseconds. A curator keeps one side of a pair. The other is merged into it and leaves the search.
 
 ### Generated records
 
@@ -92,6 +97,6 @@ Because the public parish datasets only contain business registrations and locat
 ## Left for this lane
 
 - Done: screenshots of each screen, in `docs/screenshots/` and listed in `docs/screens.md`. Retake them after the last screen change.
-- Done: the README check on a clean Mac. On 2026-11-27, a fresh clone ran `npm run dev`, served the site, and passed `npm test` (293 tests). Left: the same check on a clean Windows machine.
+- Done: the README check on a clean Mac. On 2026-11-27 a fresh clone ran `npm run dev`, served the site and passed `npm test` (293 tests). Left: the same check on a clean Windows machine.
 - Done: section 1. Left: lanes 2 and 3 rewrite the Data drafts in their own words.
 - Last, after every lane is merged: add a sentence per person to the participation list, then run `npm run report`.
