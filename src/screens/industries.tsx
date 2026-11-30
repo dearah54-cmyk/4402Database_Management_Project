@@ -1,4 +1,3 @@
-TypeScript
 // Industries: browse open businesses by NAICS industry.
 
 import { Hono } from 'hono';
