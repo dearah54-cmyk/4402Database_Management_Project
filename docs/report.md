@@ -97,6 +97,6 @@ Because the public parish datasets only contain business registrations and locat
 ## Left for this lane
 
 - Done: screenshots of each screen, in `docs/screenshots/` and listed in `docs/screens.md`. Retake them after the last screen change.
-- Done: the README check on a clean Mac. On 2026-11-27 a fresh clone ran `npm run dev`, served the site and passed `npm test` (293 tests). Left: the same check on a clean Windows machine.
+- Done: the README check on a clean Mac. On 2026-11-27 a fresh clone ran `npm run dev`, served the site and passed `npm test` (293 tests). On 2026-11-30 a fresh clone on Windows served the site and ran `npm test`: one test failed, because it compared the day in UTC with the local day and so failed every evening. That test is fixed.
 - Done: section 1. Left: lanes 2 and 3 rewrite the Data drafts in their own words.
 - Last, after every lane is merged: add a sentence per person to the participation list, then run `npm run report`.

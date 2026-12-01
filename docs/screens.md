@@ -30,7 +30,7 @@ A signed-in person sees "What you can do" on a business page, with the link for 
 
 ## Screenshots
 
-Taken on 2026-11-27 (the curator's pending work and unusual dates, Industries, ZIPs and New this week on 2026-11-30) on the full parish data (`npm run import`), at 1280 pixels wide, signed in as the sample account for each role (accounts 1 to 5 on the sign-in page).
+Taken on 2026-11-30 on the full parish data (`npm run import`), at 1280 pixels wide, signed in as the sample account for each role (accounts 1 to 5 on the sign-in page).
 
 | Screen        | Who           | Screenshots                                                                                                                                                                                                             |
 | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -454,7 +454,7 @@ test('running the import again adds no status rows, and a changed status adds on
 
   // It opens again: the data has no day for that, so the row is dated today.
   await importParish(h, [open], []);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString('en-CA');
   assert.deepEqual(
     (await history(h)).map((r) => [r.status, r.changed_on]),
     [
