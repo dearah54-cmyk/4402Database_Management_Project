@@ -1,46 +1,10 @@
-# Final report (plan and draft)
+# Report notes
 
-Every section of the report, who writes it, where it comes from now, and first drafts of section 1 and the three Data parts.
+The report we handed in is [report.pdf](report.pdf): the description, the E-R diagram, the relational schema, the five test queries with their results, the interfaces and who did what. This page keeps the write-ups of the data that the report had no room for.
 
-| #   | Section                           | Owner      | Comes from                                                                              | Status                                             |
-| --- | --------------------------------- | ---------- | --------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| -   | README setup                      | Lane 1     | `README.md`                                                                             | Written; the clean-machine check is left           |
-| 1   | Description                       | Lane 5     | This file                                                                               | Written below                                      |
-| 2   | E-R diagram                       | Lane 2     | `docs/er/README.md`                                                                     | Built: its three diagrams match the 16 tables      |
-| 3   | Relational schema                 | Lane 2     | `docs/schema.md`, written by `npm test`                                                 | Made by a command                                  |
-| 4   | Test queries with sample outcomes | Lane 2     | `db/queries/`, written to `docs/queries.md` by `npm test`                               | Made by a command: 5 queries                       |
-| 5   | Interfaces                        | Lanes 4, 5 | `docs/screens.md`, screenshots in `docs/screenshots/`                                   | Screens built, described and screenshotted         |
-| 6   | Participation                     | Lane 5     | `docs/participation.md`, written by `npm run report`; lane 5 adds a sentence per person | The command works; run it last, with the sentences |
-| -   | Data: real records                | Lane 3     | `npm run import`, `db/sample/`                                                          | Draft below                                        |
-| -   | Data: quality checks              | Lane 3     | `duplicate_pair`, the curator's duplicates page                                         | Draft below                                        |
-| -   | Data: generated records           | Lane 2     | `src/generate.ts`                                                                       | Draft below                                        |
+## Data
 
-## 1 Description
-
-East Baton Rouge Parish publishes its business records as open data, but only as raw tables. You can download them, but you can't easily ask them a question. Which businesses are near me? What opened in my ZIP code this year? How many restaurants are still open after five years? Biz-Radar loads the records into a PostgreSQL database with a website, a command line and an API on top.
-
-The parish publishes two datasets. On 2026-11-17:
-
-- Registrations had 80,891 business accounts (37,361 open, 43,530 closed).
-- Business had 14,178 businesses with an address.
-
-Both change daily, so `npm run import` can load them again at any time. A curator's edits survive a re-import.
-
-The front page, Numbers, has openings and closures each year, how many businesses survive N years, the busiest industries and ZIP codes, a map, and what the data is missing. Each chart is one SQL file in `db/metrics/`.
-
-Five kinds of users sign in, and each has its own screen:
-
-- **Curator:** keeps the data right. Approves or rejects suggestions and claims, edits businesses, closes and reopens them, and merges duplicates.
-- **Contributor:** suggests a new business or a fix to one. A curator reviews it.
-- **Business owner:** claims their business. After a curator approves the claim, they add opening hours and services.
-- **Seller:** keeps private lead lists. Saves businesses as leads, moves each one through the stages from "new" to "won" or "lost", and writes notes. Only the seller can see their own lists. The database enforces this with row-level security, not just the app.
-- **Developer:** makes API keys. Other programs send a key to `/api` and get the same search back as JSON.
-
-Anyone who isn't signed in can still read Numbers, search the directory and open any business page.
-
-## Data (drafts)
-
-For lane 3 and lane 2 to rewrite. The table at the end says where each number came from.
+The table at the end says where each number came from.
 
 ### Real records
 
@@ -87,16 +51,12 @@ Because the public parish datasets only contain business registrations and locat
 | 3,304 sample pairs: 3,086; 127; 91                                                                              | `npm run reset`, then the same `group by` on `duplicate_pair`, 2026-11-17                                       |
 | 35 people; 28 suggestions; 14 claims; 38 hours; 17 services; 17 lists; 119 leads; 116 notes; 10 keys; 500 calls | `npm run reset`, then `count(*)` on each table and `group by status`, 2026-11-17                                |
 
-## Decide
+## Hand-in
 
-- [ ] What format does the hand-in take (one document, a PDF, the repo)?
-- [ ] Is there a page limit?
-- [ ] Where is it submitted, and by whom?
-- [ ] Do the screenshots go in the report or beside it?
+- The course takes one PDF of at most 8 pages, in 11-point Arial, on Gradescope. The code is handed in as a link to this repository.
+- The report shows 9 screenshots. All 24 are in `docs/screenshots/`, listed in `docs/screens.md`.
 
-## Left for this lane
+## Fresh-clone checks
 
-- Done: screenshots of each screen, in `docs/screenshots/` and listed in `docs/screens.md`. Retake them after the last screen change.
-- Done: the README check on a clean Mac. On 2026-11-27 a fresh clone ran `npm run dev`, served the site and passed `npm test` (293 tests). On 2026-11-30 a fresh clone on Windows served the site and ran `npm test`: one test failed, because it compared the day in UTC with the local day and so failed every evening. That test is fixed.
-- Done: section 1. Left: lanes 2 and 3 rewrite the Data drafts in their own words.
-- Last, after every lane is merged: add a sentence per person to the participation list, then run `npm run report`.
+- 2026-11-27, a clean Mac: a fresh clone ran `npm run dev`, served the site and passed `npm test`.
+- 2026-11-30, Windows: a fresh clone served the site and ran `npm test`. One test failed, because it compared the day in UTC with the local day and so failed every evening. That test is fixed.

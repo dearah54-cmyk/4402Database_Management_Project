@@ -10,7 +10,7 @@
     "dev": "npm install && tsx watch --include \"src/screens/**\" src/server.ts",
     "reset": "npm install && tsx src/reset.ts",
     "import": "npm install && tsx src/cli.ts import",
-    "cli": "tsx src/cli.ts",
+    "cli": "npm install && tsx src/cli.ts",
     "queries": "npm install && tsx src/queries.ts",
     "report": "npm install && tsx src/participation.ts --write",
     "dump": "npm install && tsx src/dump.ts",

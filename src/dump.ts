@@ -20,6 +20,9 @@ const role = `do $$ begin
 end $$;
 `;
 const dump = await pgDump({ pg: db.pglite!, args: ['--no-owner'] });
-await writeFile(OUT, role + (await dump.text()));
+// pg_dump ends with default privileges "for role postgres". A PostgreSQL without that role would
+// print an error there, and a loaded copy needs no defaults for future tables, so the line is left out.
+const sql = (await dump.text()).replace(/^ALTER DEFAULT PRIVILEGES FOR ROLE .*\n/m, '');
+await writeFile(OUT, role + sql);
 await db.close();
 console.log(`Wrote ${OUT}.`);

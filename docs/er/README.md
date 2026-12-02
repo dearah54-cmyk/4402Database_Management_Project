@@ -14,7 +14,7 @@ The five test queries are in `db/queries/` and the generated rows come from `src
 
 How to read the lines:
 
-- `||` exactly one, `|o` zero or one, `o{` zero or more, `o|` at most one.
+- `||` exactly one, `|o` zero or one, `o{` zero or more.
 - A solid line is part of the child's primary key. A dashed line is not.
 - A foreign key is drawn as a line, not listed as an attribute. The columns are in [docs/schema.md](../schema.md).
 
@@ -34,7 +34,7 @@ erDiagram
   "business" ||..o{ "claim" : "is claimed in"
   "business" ||--o{ "duplicate_pair" : "is first of"
   "business" ||--o{ "duplicate_pair" : "is second of"
-  "account" |o..o{ "status_change" : "records a close"
+  "account" |o..o{ "status_change" : "records"
   "account" ||..o{ "suggestion" : "proposes"
   "account" |o..o{ "suggestion" : "decides"
   "account" ||..o{ "claim" : "makes"
