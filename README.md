@@ -47,7 +47,7 @@ psql -d bizradar -f db/queries/05_api_calls_per_developer.sql
 
 | The course asks for                 | Where it is                                                                                                                                                | See it with                              |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Description of the enterprise       | [docs/report.md](docs/report.md#1-description)                                                                                                             |                                          |
+| Description of the enterprise       | [docs/report.pdf](docs/report.pdf), the report we handed in                                                                                                |                                          |
 | E-R diagram                         | [docs/er/README.md](docs/er/README.md)                                                                                                                     |                                          |
 | Relational schema                   | [docs/schema.md](docs/schema.md)                                                                                                                           |                                          |
 | Database relations with constraints | [db/migrations/](db/migrations), one SQL file per change; all of it in one file, [db/biz-radar.sql](db/biz-radar.sql)                                      | `npm run dev` builds the database        |
@@ -112,7 +112,6 @@ Working on the project? Start with [how we work](CONTRIBUTING.md).
 <details>
 <summary><b>Stuck?</b></summary>
 
-- **git asks for a password:** the repo is private. Install [GitHub CLI](https://cli.github.com) and run `gh auth login`, or use [GitHub Desktop](https://desktop.github.com).
 - **PowerShell blocks npm (Windows):** use Command Prompt, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 - **"The database is open in another program":** stop `npm run dev` first. If nothing is running, delete `data/pglite.lock`.
 - **Port 3000 is busy:** run `PORT=3001 npm run dev`. On Windows, first run `set PORT=3001` (Command Prompt) or `$env:PORT='3001'` (PowerShell), then `npm run dev`.
